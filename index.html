@@ -256,6 +256,8 @@
   .mday .dots i{width:5px;height:5px;border-radius:50%;background:var(--pri2)}
   .mday.sel .dots i{background:#fff}
   .mday .dots i.pc{background:#c99a1c}
+  #daySheet .evc{box-shadow:none;border:1px solid var(--line)}
+  #daySheet .evc .cal{display:none}
   .mdayh{font-size:14px;font-weight:700;color:var(--pri);margin:4px 2px 8px}
   .mtoday{display:block;margin:8px auto 0;border:1px solid var(--mint2);background:var(--card);color:var(--pri);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
   .evc.past{opacity:.62}
@@ -368,7 +370,6 @@ html.locked .app,html.locked .nav{visibility:hidden}
       <div class="mgrid" id="mGrid"></div>
       <button class="mtoday" id="mToday">Ir al mes actual</button>
     </div>
-    <div id="mDay"></div>
     <div class="mhead" style="margin-top:18px">Lista de eventos</div>
     <div class="seg" id="calSeg"><button data-c="up" class="on">Próximos</button><button data-c="past">Anteriores</button></div>
     <div id="calList"></div>
@@ -543,6 +544,13 @@ html.locked .app,html.locked .nav{visibility:hidden}
     <div class="err" id="neErr"></div>
     <button class="pill r" id="neDel" hidden style="width:100%;justify-content:center;margin-top:6px">Eliminar nota</button>
   </div>
+</div></div>
+
+<!-- DETALLE DEL DÍA (calendario) -->
+<div class="sheet-bg" id="daySheet" style="z-index:30"><div class="asheet">
+  <div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b class="serif" style="font-size:19px;color:var(--pri)" id="dayTitle"></b><button class="round" id="dayClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
+  <div id="mDay"></div>
 </div></div>
 
 <!-- AJUSTES -->
@@ -1177,7 +1185,8 @@ document.addEventListener("click",e=>{
   const sg=e.target.closest("#segm button"); if(sg){segMode=sg.dataset.s; filter="Todos"; renderSongs(); return}
 });
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return;
-  if($("setSheet").classList.contains("open")) $("setSheet").classList.remove("open");
+  if($("daySheet").classList.contains("open")) closeDay();
+  else if($("setSheet").classList.contains("open")) $("setSheet").classList.remove("open");
   else if($("sNotaEd").classList.contains("open")) $("sNotaEd").classList.remove("open");
   else if($("sNota").classList.contains("open")) $("sNota").classList.remove("open");
   else if($("sNotas").classList.contains("open")) $("sNotas").classList.remove("open");
@@ -1399,12 +1408,15 @@ function renderMonth(){
   $("mGrid").innerHTML=h;
   const n=new Date(); $("mToday").hidden=(y===n.getFullYear()&&m===n.getMonth());
   if(selDay){ const ev=(byDay[selDay]||[]), d=pd(selDay);
-    const head=`<div class="mdayh">${["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][d.getDay()]} ${d.getDate()} de ${MESL[d.getMonth()]}</div>`;
-    $("mDay").innerHTML=head+(ev.length?ev.map(evCard).join(""):`<div class="card empty">No hay eventos este día.</div>`); }
-  else $("mDay").innerHTML="";
+    $("dayTitle").textContent=`${["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][d.getDay()]} ${d.getDate()} de ${MESL[d.getMonth()]}`;
+    $("mDay").innerHTML=ev.length?ev.map(evCard).join(""):`<div class="card empty">No hay eventos este día.</div>`;
+    $("daySheet").classList.add("open"); }
+  else $("daySheet").classList.remove("open");
 }
-$("mGrid").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(!b) return; selDay=selDay===b.dataset.day?"":b.dataset.day; renderMonth();
-  if(selDay) setTimeout(()=>$("mDay").scrollIntoView({behavior:"smooth",block:"nearest"}),30); });
+const closeDay=()=>{ selDay=""; renderMonth(); };
+$("dayClose").onclick=closeDay;
+$("daySheet").addEventListener("click",e=>{ if(e.target.id==="daySheet") closeDay(); });
+$("mGrid").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(!b) return; selDay=b.dataset.day; renderMonth(); });
 $("mPrev").onclick=()=>{ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1); selDay=""; renderMonth(); };
 $("mNext").onclick=()=>{ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1); selDay=""; renderMonth(); };
 $("mToday").onclick=()=>{ calMonth=null; selDay=""; renderMonth(); };
