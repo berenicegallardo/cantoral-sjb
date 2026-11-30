@@ -238,6 +238,11 @@
   .sheet-bg{position:fixed;inset:0;background:rgba(16,30,26,.35);z-index:20;display:none;align-items:flex-end;justify-content:center}
   .sheet-bg.open{display:flex}
   .asheet{width:min(460px,100%);background:var(--bg);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+  .sslbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:10px 2px 8px}
+  .nopt .kb{font-size:13px;line-height:1.05;text-align:center}
+  .nopt.on{outline:2px solid var(--pri);outline-offset:-2px;border-radius:16px}
+  .nopt.on b::after{content:" ✓";color:var(--pri)}
+  .ssnote{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
   .asheet .grab{width:40px;height:5px;border-radius:3px;background:var(--mint2);margin:0 auto 14px}
   .aopt{display:flex;align-items:center;gap:12px;width:100%;background:var(--card);border:none;border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:var(--sh);text-align:left}
   .aopt b{display:block;font-size:15px}
@@ -263,6 +268,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <header class="top">
     <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2v7M8.5 5h7"/><path d="M10 21V12l9-2v8"/><circle cx="8" cy="21" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
     <div class="hello"><b class="serif">Cantoral</b><span id="hi">Coro San Juan Bosco</span></div>
+    <button class="round" id="topSettings" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <button class="round" id="topSearch" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   </header>
 
@@ -424,6 +430,19 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b class="serif" style="font-size:19px;color:var(--pri)" id="mpTitle">Elige el momento</b><button class="round" id="mpClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
   <div class="mpscroll" id="mpList"></div>
   <div class="mpnew"><input id="mpNew" placeholder="¿No está? Escribe uno nuevo" autocomplete="off"><button class="pill g" id="mpUse">Usar</button></div>
+</div></div>
+
+<!-- AJUSTES -->
+<div class="sheet-bg" id="setSheet" style="z-index:30"><div class="asheet">
+  <div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="serif" style="font-size:19px;color:var(--pri)">Ajustes</b><button class="round" id="ssClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
+  <div class="sslbl">Cómo ver las notas de los acordes</div>
+  <div id="ssNota">
+    <button class="aopt nopt" data-n="orig"><span class="kb">C#<br>Eb</span><span><b>Como está escrito</b><span>Respeta cada canto; al transponer usa C#, Eb, F#, Ab, Bb</span></span></button>
+    <button class="aopt nopt" data-n="sharp"><span class="kb">#</span><span><b>Sostenidos</b><span>C#, D#, F#, G#, A#</span></span></button>
+    <button class="aopt nopt" data-n="flat"><span class="kb">b</span><span><b>Bemoles</b><span>Db, Eb, Gb, Ab, Bb</span></span></button>
+  </div>
+  <div class="ssnote">Se guarda solo en este teléfono o computadora. También se aplica a los PDF que descargues.</div>
 </div></div>
 
 <!-- MENÚ DEL BOTÓN + -->
@@ -592,13 +611,15 @@ function parse(cho){
   meta.title=meta.title||"Sin título";
   return {meta,lines,plain,first};
 }
-function trNote(n,k){n=ALIAS[n]||n;const i=NOTES.indexOf(n);return i<0?n:NOTES[((i+k)%12+12)%12]}
-const tr=(c,k)=>k?c.replace(/[A-G][#b]?/g,n=>trNote(n,k)):c;
+let NOTA="orig"; try{ NOTA=localStorage.getItem("cantoral-notacion")||"orig"; }catch(e){}
+const N_SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], N_FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+function trNote(n,k){n=ALIAS[n]||n;const i=NOTES.indexOf(n);if(i<0)return n;const j=((i+k)%12+12)%12;return (NOTA==="sharp"?N_SH:NOTA==="flat"?N_FL:NOTES)[j]}
+const tr=(c,k)=>(k||NOTA!=="orig")&&c?c.replace(/[A-G][#b]?/g,n=>trNote(n,k||0)):c;
 const momentos=()=>[...new Set(SONGS.map(s=>s.meta.momento||"Otros"))].sort((a,b)=>momOrder(a)-momOrder(b));
 
 /* ---------- vistas ---------- */
 function itemHTML(s,sub){
-  const k=s.meta.key||"";
+  const k=tr(s.meta.key||"",0);
   const left=k?`<span class="kb">${esc(k)}</span>`:`<span class="kb n">${icon("_")}</span>`;
   const right=s.meta.capo?`<span class="capo">Capo ${esc(s.meta.capo)}</span>`:"";
   return `<button class="item" data-id="${esc(s.id)}">${left}
@@ -1058,7 +1079,13 @@ $("setNew").onclick=()=>openSetEditor(null);
 $("seClose").onclick=()=>closeSetEditor();
 $("seCancel").onclick=()=>closeSetEditor(true);
 $("seSave").onclick=saveSetEditor;
-$("seDel").onclick=deleteSet; $("setDelBtn").onclick=deleteSetFromView;
+$("seDel").onclick=deleteSet;
+function markNota(){ document.querySelectorAll("#ssNota .nopt").forEach(b=>b.classList.toggle("on",b.dataset.n===NOTA)); }
+$("topSettings").onclick=()=>{ markNota(); $("setSheet").classList.add("open"); };
+$("ssClose").onclick=()=>$("setSheet").classList.remove("open");
+$("setSheet").addEventListener("click",e=>{ if(e.target.id==="setSheet") $("setSheet").classList.remove("open");
+  const b=e.target.closest(".nopt"); if(!b) return; NOTA=b.dataset.n; try{localStorage.setItem("cantoral-notacion",NOTA)}catch(x){}
+  markNota(); renderAll(); if(cur&&$("sSong").classList.contains("open")) renderSong(); }); $("setDelBtn").onclick=deleteSetFromView;
 $("seDup").onclick=()=>{ const id=setEd&&setEd.id; if(id){ setEd=null; openSetEditor(id,true); } };
 $("seAdd").onclick=openPicker;
 $("pkClose").onclick=()=>$("sPick").classList.remove("open");
