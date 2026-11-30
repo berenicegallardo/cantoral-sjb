@@ -415,6 +415,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
       <button class="pill m" id="tUp">+ ½ tono</button>
       <button class="pill o" id="tChords">Ocultar acordes</button>
     </div>
+    <button class="pill o savetone" id="tCapo" hidden>Ver sin capo (tono real)</button>
     <button class="pill g savetone" id="saveTone" hidden>Guardar este tono en el esquema</button>
     <button class="pill o savetone" id="dlSong" hidden>Descargar PDF de este canto</button>
   </div>
@@ -567,6 +568,11 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div id="ssLat">
     <button class="aopt nopt" data-l="0"><span class="kb">C</span><span><b>Americano</b><span>C, D, E, F, G, A, B</span></span></button>
     <button class="aopt nopt" data-l="1"><span class="kb">Do</span><span><b>Latino</b><span>Do, Re, Mi, Fa, Sol, La, Si</span></span></button>
+  </div>
+  <div class="sslbl" style="margin-top:16px">Cantos con capo</div>
+  <div id="ssCapo">
+    <button class="aopt nopt" data-cp="0"><span class="kb">C2</span><span><b>Con capo</b><span>Acordes como están escritos, con la indicación del capo</span></span></button>
+    <button class="aopt nopt" data-cp="1"><span class="kb">D</span><span><b>Sin capo (tono real)</b><span>Acordes en el tono que suena, para tocar sin capo, piano o bajo</span></span></button>
   </div>
   <div class="ssnote">Se guarda solo en este teléfono o computadora. También se aplica a los PDF que descargues. Al editar un canto, los acordes se escriben siempre en C, D, E…</div>
 </div></div>
@@ -737,7 +743,11 @@ function parse(cho){
   meta.title=meta.title||"Sin título";
   return {meta,lines,plain,first};
 }
-let NOTA="orig", LAT=false; try{ NOTA=localStorage.getItem("cantoral-notacion")||"orig"; LAT=localStorage.getItem("cantoral-latino")==="1"; }catch(e){}
+let NOTA="orig", LAT=false, SINCAPO=false; try{ NOTA=localStorage.getItem("cantoral-notacion")||"orig"; LAT=localStorage.getItem("cantoral-latino")==="1"; SINCAPO=localStorage.getItem("cantoral-sincapo")==="1"; }catch(e){}
+const capoOf=s=>{ const n=parseInt((String(s&&s.meta&&s.meta.capo||"").match(/\d+/)||["0"])[0],10); return n>0&&n<12?n:0; };
+const shift=()=>semis+(SINCAPO&&cur?capoOf(cur):0);
+function pdfEntry(song,k,momento){ const c=SINCAPO?capoOf(song):0; if(!c) return {song,semis:k,momento};
+  return {song:{...song,meta:{...song.meta,capo:""}},semis:k+c,momento,label:k,sinCapo:c}; }
 document.documentElement.classList.toggle("lat",LAT);
 const LATN={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
 const N_SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], N_FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
@@ -748,9 +758,9 @@ const momentos=()=>[...new Set(SONGS.map(s=>s.meta.momento||"Otros"))].sort((a,b
 
 /* ---------- vistas ---------- */
 function itemHTML(s,sub){
-  const k=tr(s.meta.key||"",0);
+  const sc=SINCAPO?capoOf(s):0, k=tr(s.meta.key||"",sc);
   const left=k?`<span class="kb">${esc(k)}</span>`:`<span class="kb n">${icon("_")}</span>`;
-  const right=s.meta.capo?`<span class="capo">Capo ${esc(s.meta.capo)}</span>`:"";
+  const right=s.meta.capo&&!sc?`<span class="capo">Capo ${esc(s.meta.capo)}</span>`:"";
   return `<button class="item" data-id="${esc(s.id)}">${left}
     <span class="tx"><b>${esc(s.meta.title)}${s.edited?`<span class="badge">${s.isNew?"Nuevo":"Editado"}</span>`:""}</b><span>${esc(sub??s.first)}</span></span>
     ${right}<svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`;
@@ -804,7 +814,7 @@ function lineHTML(v){
   }
   if(ch) segs.push([ch,""]);
   const hasCh=segs.some(s=>s[0]);
-  const one=([c,t])=>`<span class="sg">${hasCh?`<span class="ch">${esc(tr(c,semis))||"&nbsp;"}</span>`:""}<span class="ly">${esc(t)||(c?"&nbsp;":"")}</span></span>`;
+  const one=([c,t])=>`<span class="sg">${hasCh?`<span class="ch">${esc(tr(c,shift()))||"&nbsp;"}</span>`:""}<span class="ly">${esc(t)||(c?"&nbsp;":"")}</span></span>`;
   // agrupa los pedazos de una misma palabra para que no se corten al hacer salto de renglón
   const groups=[]; let g=[];
   const pieces=[]; for(const [c,t] of segs){ const ws=t.split(/(?<=\s)/); ws.forEach((w,i)=>pieces.push([i?"":c,w])); if(!ws.length) pieces.push([c,""]); }
@@ -822,12 +832,16 @@ function renderSong(){
   }
   flush();
   $("vSong").innerHTML=html; $("vSong").classList.toggle("nochords",!showCh);
-  $("vKey").textContent=s.meta.key?tr(s.meta.key,semis):(semis?(semis>0?"+":"")+semis/2+" tono":"—");
-  const bits=[]; if(s.meta.capo) bits.push("Capo "+s.meta.capo);
+  const cp=capoOf(s), sin=SINCAPO&&cp>0;
+  $("vKey").textContent=s.meta.key?tr(s.meta.key,shift()):(semis?(semis>0?"+":"")+semis/2+" tono":"—");
+  const bits=[];
+  if(cp){ if(sin) bits.push("Sin capo (tono real)"); else bits.push("Capo "+cp+(s.meta.key?" · tono real sin capo: "+tr(s.meta.key,semis+cp):"")); }
+  else if(s.meta.capo) bits.push("Capo "+s.meta.capo);
   if(semis) bits.push((semis>0?"subido ":"bajado ")+Math.abs(semis)/2+" tono"+(Math.abs(semis)>2?"s":""));
   else bits.push("tono original");
   $("vCapo").textContent=bits.join(" · ");
   $("tChords").textContent=showCh?"Ocultar acordes":"Mostrar acordes";
+  $("tCapo").hidden=!cp; $("tCapo").textContent=sin?"Ver con capo "+cp:"Ver sin capo (tono real)";
   const it=setPos>=0&&curSet?curSet.items[setPos]:null;
   $("saveTone").hidden=!(it&&DB&&canWrite&&(it.semis||0)!==semis);
 }
@@ -914,7 +928,7 @@ function renderSet(){
   $("setDelBtn").hidden=!can; $("setDelErr").textContent="";
   const items=s.items||[]; $("setPlay").hidden=!items.length;
   $("setItems").innerHTML=items.length?items.map((it,i)=>{const so=itemSong(it);
-    const k=so&&so.meta.key?tr(so.meta.key,it.semis||0):"";
+    const k=so&&so.meta.key?tr(so.meta.key,(it.semis||0)+(SINCAPO?capoOf(so):0)):"";
     return `<button class="sitem${so?"":" miss"}" data-pos="${i}"><span class="num">${i+1}</span><span class="tx"><small>${esc(it.momento||(so&&so.meta.momento)||"")}</small><b>${esc(so?so.meta.title:"Canto que ya no está en el cantoral")}</b>${so?`<em>${esc(so.first)}</em>`:""}</span>${k?`<span class="kb" style="width:38px;height:38px">${esc(k)}</span>`:""}</button>`}).join("")
     :`<div class="empty">Este esquema todavía no tiene cantos.</div>`;
 }
@@ -1209,12 +1223,13 @@ $("seClose").onclick=()=>closeSetEditor();
 $("seCancel").onclick=()=>closeSetEditor(true);
 $("seSave").onclick=saveSetEditor;
 $("seDel").onclick=deleteSet;
-function markNota(){ document.querySelectorAll("#ssNota .nopt").forEach(b=>b.classList.toggle("on",b.dataset.n===NOTA)); document.querySelectorAll("#ssLat .nopt").forEach(b=>b.classList.toggle("on",b.dataset.l===(LAT?"1":"0"))); }
+function markNota(){ document.querySelectorAll("#ssNota .nopt").forEach(b=>b.classList.toggle("on",b.dataset.n===NOTA)); document.querySelectorAll("#ssLat .nopt").forEach(b=>b.classList.toggle("on",b.dataset.l===(LAT?"1":"0"))); document.querySelectorAll("#ssCapo .nopt").forEach(b=>b.classList.toggle("on",b.dataset.cp===(SINCAPO?"1":"0"))); }
 $("topSettings").onclick=()=>{ markNota(); $("setSheet").classList.add("open"); };
 $("ssClose").onclick=()=>$("setSheet").classList.remove("open");
 $("setSheet").addEventListener("click",e=>{ if(e.target.id==="setSheet") $("setSheet").classList.remove("open");
   const b=e.target.closest(".nopt"); if(!b) return;
-  if(b.dataset.l){ LAT=b.dataset.l==="1"; document.documentElement.classList.toggle("lat",LAT); try{localStorage.setItem("cantoral-latino",LAT?"1":"0")}catch(x){} }
+  if(b.dataset.cp){ SINCAPO=b.dataset.cp==="1"; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(x){} }
+  else if(b.dataset.l){ LAT=b.dataset.l==="1"; document.documentElement.classList.toggle("lat",LAT); try{localStorage.setItem("cantoral-latino",LAT?"1":"0")}catch(x){} }
   else { NOTA=b.dataset.n; try{localStorage.setItem("cantoral-notacion",NOTA)}catch(x){} }
   markNota(); renderAll(); if(cur&&$("sSong").classList.contains("open")) renderSong(); }); $("setDelBtn").onclick=deleteSetFromView;
 $("seDup").onclick=()=>{ const id=setEd&&setEd.id; if(id){ setEd=null; openSetEditor(id,true); } };
@@ -1233,6 +1248,7 @@ $("vBack").onclick=closeSong;
 $("tUp").onclick=()=>{semis++;renderSong()};
 $("tDown").onclick=()=>{semis--;renderSong()};
 $("tReset").onclick=()=>{semis=0;renderSong()};
+$("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll(); };
 $("tChords").onclick=()=>{showCh=!showCh;renderSong()};
 $("editBtn").onclick=()=>cur&&openEditor(cur.id);
 $("navNew").onclick=()=>{ if(DB&&canWrite) $("plusMenu").classList.add("open"); else setStatus("Para agregar cantos o esquemas abre la página con tu sesión de Claude."); };
@@ -1274,7 +1290,7 @@ const PDFC={pri:[31,92,79],pri2:[44,122,102],gray:[107,115,120],black:[0,0,0]};
 const LYR=12,CHD=11.5,LYR_H=14.5,CHD_H=13,GAP_ST=9;
 function splitCh(s){ let text="",ch=[]; for(const p of s.split(/(\[[^\]]+\])/)){ if(/^\[[^\]]+\]$/.test(p)) ch.push([text.length,p.slice(1,-1)]); else text+=p; } return [text,ch]; }
 /* Convierte un canto en estrofas de renglones medidos {h, draw(x,y)} */
-function songBlocks(P,s,k,momento,showMom){
+function songBlocks(P,s,k,momento,showMom,ent){
   const {doc,F,S}=P, cw=P.cw;
   const fam=st=>st==="serif"?S:[F,st];
   const W=(t,st,sz)=>{doc.setFont(...fam(st));doc.setFontSize(sz);return doc.getTextWidth(t)};
@@ -1296,7 +1312,9 @@ function songBlocks(P,s,k,momento,showMom){
   if(showMom&&momento) head.push(textItem(momento.toUpperCase(),"bold",13,PDFC.pri2,4));
   if(!norm(m.title||"").startsWith(norm(momento||"")) || !momento) head.push(textItem((m.title||"").toUpperCase(),"bold",12,PDFC.pri,1));
   const info=[]; if(m.key) info.push("Tono: "+tr(m.key,k)); if(m.capo) info.push("Capo "+m.capo);
-  if(k) info.push((k>0?"subido ":"bajado ")+Math.abs(k)/2+" tono"+(Math.abs(k)>2?"s":""));
+  const lk=ent&&ent.sinCapo?ent.label:k;
+  if(ent&&ent.sinCapo) info.push("sin capo (tono real)");
+  if(lk) info.push((lk>0?"subido ":"bajado ")+Math.abs(lk)/2+" tono"+(Math.abs(lk)>2?"s":""));
   if(info.length) head.push(textItem(info.join(" · "),"normal",10.5,PDFC.gray));
   if((m.notas||[]).length) head.push(textItem(m.notas.join(" · "),"italic",10,PDFC.gray));
   head.push({h:6,draw:()=>{}});
@@ -1328,7 +1346,7 @@ async function buildPdf(entries, header){
   let prev=null;
   for(const e of entries){
     const mom=e.momento||e.song.meta.momento||"";
-    const blocks=songBlocks(P,e.song,e.semis||0,mom,mom!==prev); prev=mom;
+    const blocks=songBlocks(P,e.song,e.semis||0,mom,mom!==prev,e); prev=mom;
     const tot=blocks.flat().reduce((a,b)=>a+b.h,0);
     if(tot<=colH()*0.97) place(blocks.flat()); else for(const b of blocks) place(b);
     y+=12;
@@ -1342,9 +1360,9 @@ async function savePdf(btn, make, name){
   catch(e){ const c=e&&e.code; btn.textContent=c==="declined"?"Descarga cancelada":c==="host_unavailable"?"Ábrelo en el navegador para descargar":c==="rate_limited"?"Espera un momento y vuelve a intentar":"No se pudo crear el PDF"; }
   setTimeout(()=>{btn.textContent=old;btn.disabled=false;},2600);
 }
-$("dlSong").onclick=()=>{ if(!cur) return; const s=cur, k=semis; savePdf($("dlSong"),()=>buildPdf([{song:s,semis:k}],null), s.meta.title+(k?` (${k>0?"+":""}${k/2} tono)`:"")); };
+$("dlSong").onclick=()=>{ if(!cur) return; const s=cur, k=semis; savePdf($("dlSong"),()=>buildPdf([pdfEntry(s,k)],null), s.meta.title+(k?` (${k>0?"+":""}${k/2} tono)`:"")); };
 $("dlSet").onclick=()=>{ if(!curSet) return; const s=curSet;
-  const entries=(s.items||[]).map(it=>({song:itemSong(it),semis:it.semis||0,momento:it.momento})).filter(e=>e.song);
+  const entries=(s.items||[]).map(it=>{ const so=itemSong(it); return so?pdfEntry(so,it.semis||0,it.momento):null; }).filter(Boolean);
   if(!entries.length){ $("dlSet").textContent="Este esquema no tiene cantos"; setTimeout(()=>$("dlSet").textContent="Descargar esquema en PDF",2200); return; }
   const sub=[s.fecha?fmtSetDate(s,true):"", s.notas||""].filter(Boolean).join(" · ");
   savePdf($("dlSet"),()=>buildPdf(entries,{title:s.nombre||"Esquema",sub}), "Esquema – "+(s.nombre||"sin nombre")); };
