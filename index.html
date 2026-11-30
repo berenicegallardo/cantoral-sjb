@@ -142,6 +142,7 @@
   .who{display:flex;align-items:center;gap:12px}
   .who .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
   .who b{display:block;font-size:24px;font-weight:600;line-height:1.2;color:var(--pri);margin-top:8px}
+  .nart .tag,.notc .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--mint);color:var(--pri)}
   .who .tag{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--mint);color:var(--pri)}
   .notas{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.45;border-top:1px dashed var(--line);padding-top:10px}
   .tone{text-align:center;margin-top:12px}
@@ -238,6 +239,31 @@
   .sheet-bg{position:fixed;inset:0;background:rgba(16,30,26,.35);z-index:20;display:none;align-items:flex-end;justify-content:center}
   .sheet-bg.open{display:flex}
   .asheet{max-height:92vh;overflow:auto;width:min(460px,100%);background:var(--bg);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+  .evc{display:flex;gap:12px;width:100%;background:var(--card);border-radius:20px;padding:12px;box-shadow:var(--sh);margin-bottom:10px;text-align:left}
+  .evc.past{opacity:.62}
+  .evc .cal{align-self:flex-start}
+  .evc .tx{flex:1;min-width:0}
+  .evc .tx>b{display:block;font-size:15.5px;font-weight:700;line-height:1.25}
+  .evc .row{font-size:13px;color:var(--muted);margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 10px}
+  .evc .row strong{color:var(--ink);font-weight:600}
+  .evc .nts{font-size:13px;margin-top:6px;background:var(--soft);border-radius:10px;padding:6px 9px}
+  .evc .gcal{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--pri);text-decoration:none;border:1px solid var(--mint2);border-radius:999px;padding:5px 10px}
+  .est{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:var(--mint);color:var(--pri)}
+  .est.pc{background:#fdf3d8;color:#8a6a12}.est.cn{background:#f0d3cc;color:#a33a24}.est.re{background:#e9eef0;color:#3e5560}
+  .mhead{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:14px 2px 8px}
+  .notc{display:block;width:100%;text-align:left;background:var(--card);border:none;border-radius:20px;padding:14px 16px;box-shadow:var(--sh);margin-bottom:10px}
+  .notc b{display:block;font-family:Fraunces,Georgia,serif;font-size:17px;color:var(--pri);line-height:1.25;margin:4px 0 4px}
+  .notc p{margin:0;font-size:13.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .notc small{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+  .nart h2{font-size:26px;line-height:1.15;color:var(--pri);margin:10px 0 4px}
+  .nart .ndate{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+  .nbody{font-size:16px;line-height:1.6}
+  .nbody p{margin:0 0 12px}.nbody h3{font-family:Fraunces,Georgia,serif;color:var(--pri);font-size:19px;margin:18px 0 8px}
+  .nbody ul{margin:0 0 12px;padding-left:20px}.nbody li{margin:3px 0}
+  .nedit label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 2px 6px}
+  .nedit input,.nedit textarea{width:100%;font-size:16px;border:1.5px solid var(--mint2);background:var(--soft);border-radius:14px;padding:11px 13px;outline:none}
+  .nedit textarea{line-height:1.5;resize:vertical}
+  .nedit input:focus,.nedit textarea:focus{border-color:var(--pri2)}
   .sslbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:10px 2px 8px}
   html.lat .kb{font-size:11.5px;letter-spacing:-.02em}
   html.lat .nopt .kb{font-size:13px}
@@ -292,14 +318,17 @@ html.locked .app,html.locked .nav{visibility:hidden}
       </div>
     </div>
 
+    <div class="sec" id="homeCalHead" hidden><h2 class="serif">Próximo en el calendario</h2><button class="lnk" data-go="cal">Ver calendario</button></div>
+    <div id="homeCal"></div>
+
     <div class="sec"><h2 class="serif">Partes de la misa</h2><button class="lnk" data-go="songs">Ver todos</button></div>
     <div id="moms"></div>
 
     <div class="sec" id="homeSetsHead"><h2 class="serif">Próximos esquemas</h2><button class="lnk" data-go="sets">Ver todos</button></div>
     <div id="homeSets"></div>
 
-    <div class="sec"><h2 id="recTitle" class="serif">Cambios recientes</h2><button class="lnk" data-go="edited">Ver todos</button></div>
-    <div class="card list" id="recent"></div>
+    <div class="sec"><h2 class="serif">Notas y formación</h2><button class="lnk" id="notasAll">Ver todas</button></div>
+    <div id="homeNotas"></div>
     <div class="status" id="status"></div>
     <button class="pill g" id="installBtn" hidden>Instalar la app en este teléfono</button>
   </section>
@@ -308,6 +337,13 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <section id="vSets" hidden>
     <div class="shead2"><h2 class="serif">Esquemas</h2><button class="pill g" id="setNew" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nuevo</button></div>
     <div id="setList"></div>
+  </section>
+
+  <!-- CALENDARIO -->
+  <section id="vCal" hidden>
+    <div class="shead2"><h2 class="serif">Calendario</h2></div>
+    <div class="seg" id="calSeg"><button data-c="up" class="on">Próximos</button><button data-c="past">Anteriores</button></div>
+    <div id="calList"></div>
   </section>
 
   <!-- CANTOS -->
@@ -325,7 +361,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <button data-go="songs"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>Cantos</button>
   <button id="navNew" aria-label="Nuevo canto"><span class="plus"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
   <button data-go="sets"><svg class="i" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Esquemas</button>
-  <button data-go="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</button>
+  <button data-go="cal"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendario</button>
 </div></nav>
 
 <!-- PANTALLA: CANTO -->
@@ -432,6 +468,53 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b class="serif" style="font-size:19px;color:var(--pri)" id="mpTitle">Elige el momento</b><button class="round" id="mpClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
   <div class="mpscroll" id="mpList"></div>
   <div class="mpnew"><input id="mpNew" placeholder="¿No está? Escribe uno nuevo" autocomplete="off"><button class="pill g" id="mpUse">Usar</button></div>
+</div></div>
+
+<!-- NOTAS: LISTA -->
+<div class="screen" id="sNotas"><div class="app">
+  <div class="bar">
+    <button class="round" id="notasBack" aria-label="Regresar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <h1 class="serif">Notas y formación</h1>
+    <button class="round" id="notaNew" aria-label="Nueva nota" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <span id="notaNewSpacer" style="width:42px"></span>
+  </div>
+  <div class="chips" id="notaChips"></div>
+  <div id="notaList" style="margin-top:6px"></div>
+</div></div>
+
+<!-- NOTA: LECTURA -->
+<div class="screen" id="sNota"><div class="app">
+  <div class="bar">
+    <button class="round" id="notaBack" aria-label="Regresar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <h1 class="serif">Nota</h1>
+    <button class="round" id="notaEditBtn" aria-label="Editar nota" hidden><svg class="i" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+    <span id="notaEditSpacer" style="width:42px"></span>
+  </div>
+  <article class="card nart">
+    <span class="tag" id="nTipo"></span>
+    <h2 class="serif" id="nTitulo"></h2>
+    <div class="ndate" id="nFecha"></div>
+    <div class="nbody" id="nBody"></div>
+  </article>
+</div></div>
+
+<!-- NOTA: EDITOR -->
+<div class="screen" id="sNotaEd"><div class="app">
+  <div class="bar">
+    <button class="round" id="neBack" aria-label="Cancelar"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <h1 class="serif" id="neHead">Nueva nota</h1>
+    <button class="pill g" id="neSave">Guardar</button>
+  </div>
+  <div class="card nedit">
+    <label for="neTitulo">Título</label>
+    <input id="neTitulo" placeholder="Ej. ¿Por qué el morado en Adviento?" autocomplete="off">
+    <label>Tipo</label>
+    <div class="mpchips" id="neTipo"></div>
+    <label for="neTexto">Texto</label>
+    <textarea id="neTexto" rows="14" placeholder="Escribe aquí. Deja un renglón en blanco entre párrafos.&#10;&#10;Tips: **negritas**, *cursiva*, renglones que empiezan con - son lista y con ## son subtítulo."></textarea>
+    <div class="err" id="neErr"></div>
+    <button class="pill r" id="neDel" hidden style="width:100%;justify-content:center;margin-top:6px">Eliminar nota</button>
+  </div>
 </div></div>
 
 <!-- AJUSTES -->
@@ -646,11 +729,6 @@ function renderHome(){
   $("moms").innerHTML=[...RITOS,["Otros",extra]].map(([r,list])=>{const its=list.filter(m=>ms.includes(m)); if(!its.length) return "";
     return `<div class="rito">${esc(r)}</div><div class="moms">`+its.map(m=>{const n=cnt(m);
       return `<button class="mom" data-m="${esc(m)}"><span class="c">${icon(m)}</span><span class="t"><b>${esc(SHORT2[m]||m)}</b><small>${n} canto${n>1?"s":""}</small></span></button>`}).join("")+`</div>`}).join("");
-  // recientes
-  const rec=[...ed].sort((a,b)=>String(b.when||"").localeCompare(String(a.when||""))).slice(0,4);
-  $("recTitle").textContent=rec.length?"Cambios recientes":"Para empezar";
-  $("recent").innerHTML=rec.length?rec.map(s=>itemHTML(s,(s.isNew?"Agregado":"Editado")+(s.when?" · "+fmtDate(s.when):"")+" · "+(s.meta.momento||""))).join("")
-    :SONGS.filter(s=>s.meta.momento==="Entrada").slice(0,3).map(s=>itemHTML(s)).join("")||`<div class="empty">Aún no hay cantos.</div>`;
 }
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}catch(e){return""}};
 
@@ -669,13 +747,13 @@ function renderSongs(){
   $("list").innerHTML=html||`<div class="empty">${segMode==="edited"&&!q?"Todavía no has editado ni agregado cantos.":"No encontré cantos con esa búsqueda."}</div>`;
   $("segm").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===segMode));
 }
-function renderAll(){ renderHome(); renderSongs(); renderSets(); if(curSet&&$("sSet").classList.contains("open")) renderSet(); }
+function renderAll(){ renderHome(); renderSongs(); renderSets(); renderNotas(); if(curSet&&$("sSet").classList.contains("open")) renderSet(); }
 function go(v){
   if(v==="edited"){ segMode="edited"; filter="Todos"; v="songs"; }
   else if(v==="songs"&&view!=="songs"){ segMode="all"; }
   let focus=false; if(v==="search"){ v="songs"; segMode="all"; focus=true; }
   view=v;
-  $("vHome").hidden=v!=="home"; $("vSongs").hidden=v!=="songs"; $("vSets").hidden=v!=="sets";
+  $("vHome").hidden=v!=="home"; $("vSongs").hidden=v!=="songs"; $("vSets").hidden=v!=="sets"; $("vCal").hidden=v!=="cal"; if(v==="cal") renderCal();
   document.querySelectorAll(".nav [data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===v));
   renderSongs(); renderSets(); window.scrollTo(0,0);
   if(focus) setTimeout(()=>$("q").focus(),50);
@@ -1071,7 +1149,11 @@ document.addEventListener("click",e=>{
   const sg=e.target.closest("#segm button"); if(sg){segMode=sg.dataset.s; filter="Todos"; renderSongs(); return}
 });
 document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return;
-  if($("momPick").classList.contains("open")) $("momPick").classList.remove("open");
+  if($("setSheet").classList.contains("open")) $("setSheet").classList.remove("open");
+  else if($("sNotaEd").classList.contains("open")) $("sNotaEd").classList.remove("open");
+  else if($("sNota").classList.contains("open")) $("sNota").classList.remove("open");
+  else if($("sNotas").classList.contains("open")) $("sNotas").classList.remove("open");
+  else if($("momPick").classList.contains("open")) $("momPick").classList.remove("open");
   else if($("plusMenu").classList.contains("open")) $("plusMenu").classList.remove("open");
   else if($("sPick").classList.contains("open")) $("sPick").classList.remove("open");
   else if($("sSetEd").classList.contains("open")) closeSetEditor();
@@ -1234,18 +1316,141 @@ DL={save:async({filename,data})=>{ const url=URL.createObjectURL(new Blob([data]
   setTimeout(()=>URL.revokeObjectURL(url),60000); return {status:"saved"}; }};
 $("dlSong").hidden=false; $("dlSet").hidden=false;
 
+/* ---------- Calendario del coro ---------- */
+let EVENTS=[], calMode="up";
+const MESL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const DIAS=["dom","lun","mar","mié","jue","vie","sáb"];
+const pd=f=>{const [y,m,d]=String(f||"").split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+function parseHora(h){ const m=String(h||"").match(/(\d{1,2}):(\d{2})\s*([ap])\.?\s*m/i); if(!m) return null;
+  let H=+m[1]%12; if(/p/i.test(m[3])) H+=12; return [H,+m[2]]; }
+function gcalURL(e){
+  if(["Realizado","Cancelado","Descanso"].includes(e.estado)) return "";
+  const d=pd(e.fecha), ymd=x=>x.getFullYear()+String(x.getMonth()+1).padStart(2,"0")+String(x.getDate()).padStart(2,"0");
+  const parts=String(e.horario||"").split(/[–-]/), a=parseHora(parts[0]), b=parts[1]?parseHora(parts[1]):null;
+  let dates;
+  if(a){ const t=(h,mi)=>"T"+String(h).padStart(2,"0")+String(mi).padStart(2,"0")+"00";
+    const end=b||[a[0]+1,a[1]]; dates=ymd(d)+t(a[0],a[1])+"/"+ymd(d)+t(end[0],end[1]); }
+  else { const n=new Date(d); n.setDate(n.getDate()+1); dates=ymd(d)+"/"+ymd(n); }
+  const det=[e.reunion&&e.reunion!=="—"?"Hora de reunión: "+e.reunion:"", e.notas||"", "Coro San Juan Bosco"].filter(Boolean).join("\n");
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(e.evento||"Evento")+"&dates="+dates+"&details="+encodeURIComponent(det)+"&location="+encodeURIComponent(e.lugar&&e.lugar!=="Por confirmar"?e.lugar:"")+"&ctz=America/Mexico_City";
+}
+function evCard(e){
+  const d=pd(e.fecha), past=e.fecha<TODAY();
+  const cls={"Por confirmar":"pc","Por definir":"pc","Cancelado":"cn","Realizado":"re","Descanso":"re"}[e.estado]||"";
+  const g=past?"":gcalURL(e);
+  return `<div class="evc${past?" past":""}"><span class="cal"><b>${d.getDate()}</b><span>${DIAS[d.getDay()]}</span></span><span class="tx">
+    <b>${esc(e.evento||"Evento")}</b>
+    <span class="row">${e.horario?`<span>🕒 <strong>${esc(e.horario)}</strong></span>`:""}${e.reunion&&e.reunion!=="—"?`<span>Reunión: <strong>${esc(e.reunion)}</strong></span>`:""}</span>
+    <span class="row">${e.lugar?`<span>📍 ${esc(e.lugar)}</span>`:""}${e.estado&&e.estado!=="Confirmado"?`<span class="est ${cls}">${esc(e.estado)}</span>`:""}</span>
+    ${e.notas?`<div class="nts">${esc(e.notas)}</div>`:""}
+    ${g?`<a class="gcal" href="${esc(g)}" target="_blank" rel="noopener">＋ Agregar a Google Calendar</a>`:""}
+  </span></div>`;
+}
+function renderCal(){
+  const t=TODAY(), sorted=[...EVENTS].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  const up=sorted.filter(e=>e.fecha>=t), past=sorted.filter(e=>e.fecha<t).reverse();
+  const list=calMode==="up"?up:past;
+  let h="", last="";
+  for(const e of list){ const d=pd(e.fecha), k=MESL[d.getMonth()]+" "+d.getFullYear(); if(k!==last){ h+=`<div class="mhead">${esc(k)}</div>`; last=k; } h+=evCard(e); }
+  $("calList").innerHTML=h||`<div class="card empty">${calMode==="up"?"No hay eventos próximos en el calendario.":"Todavía no hay eventos anteriores."}</div>`;
+  $("calSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===calMode));
+  const nx=up.slice(0,2); $("homeCalHead").hidden=!nx.length; $("homeCal").innerHTML=nx.map(evCard).join("");
+}
+$("calSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calMode=b.dataset.c; renderCal(); });
+
+/* ---------- Notas y formación ---------- */
+let NOTAS=[], notaFiltro="Todas", curNota=null, neId=null, neTipoSel="Formación litúrgica";
+const TIPOS=["Formación litúrgica","Dato curioso","Tema de reflexión","Aviso","Otro"];
+function inlineMd(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g,"$1<i>$2</i>"); }
+function mdHTML(src){
+  const out=[]; let ul=null, para=[];
+  const flush=()=>{ if(para.length){ out.push("<p>"+para.map(inlineMd).join("<br>")+"</p>"); para=[]; } if(ul){ out.push("<ul>"+ul.join("")+"</ul>"); ul=null; } };
+  for(const raw of String(src||"").split(/\r?\n/)){ const l=raw.trim();
+    if(!l){ flush(); continue; }
+    if(/^#{1,3}\s+/.test(l)){ flush(); out.push("<h3>"+inlineMd(l.replace(/^#{1,3}\s+/,""))+"</h3>"); continue; }
+    if(/^[-•*]\s+/.test(l)){ if(para.length){ out.push("<p>"+para.map(inlineMd).join("<br>")+"</p>"); para=[]; } (ul=ul||[]).push("<li>"+inlineMd(l.replace(/^[-•*]\s+/,""))+"</li>"); continue; }
+    if(ul){ out.push("<ul>"+ul.join("")+"</ul>"); ul=null; }
+    para.push(l);
+  }
+  flush(); return out.join("");
+}
+const plainOf=src=>String(src||"").replace(/^#{1,3}\s+/gm,"").replace(/^[-•*]\s+/gm,"").replace(/\*+/g,"").replace(/\s+/g," ").trim();
+const notaFecha=n=>{ const iso=n.creado||n.editado; try{ return new Date(iso).toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"}); }catch(e){ return ""; } };
+const sortedNotas=()=>[...NOTAS].sort((a,b)=>String(b.creado||"").localeCompare(String(a.creado||"")));
+function notaCard(n){ return `<button class="notc" data-nota="${esc(n.id)}"><span class="tag">${esc(n.tipo||"Nota")}</span><b>${esc(n.titulo||"Sin título")}</b><p>${esc(plainOf(n.texto).slice(0,180))}</p><small>${esc(notaFecha(n))}</small></button>`; }
+function renderNotas(){
+  const all=sortedNotas(), can=!!(DB&&canWrite);
+  $("homeNotas").innerHTML=all.length?all.slice(0,3).map(notaCard).join("")
+    :`<div class="card empty">${can?"Aquí irán las notas del coro: formación litúrgica, datos curiosos y temas. Toca <b>Ver todas</b> y luego <b>+</b> para escribir la primera.":"Pronto habrá notas de formación y datos curiosos aquí."}</div>`;
+  $("notaNew").hidden=!can; $("notaNewSpacer").hidden=can;
+  const tipos=["Todas",...TIPOS.filter(t=>all.some(n=>n.tipo===t)),...[...new Set(all.map(n=>n.tipo).filter(t=>t&&!TIPOS.includes(t)))]];
+  if(!tipos.includes(notaFiltro)) notaFiltro="Todas";
+  $("notaChips").innerHTML=tipos.length>2?tipos.map(t=>`<button class="chip${t===notaFiltro?" on":""}" data-nf="${esc(t)}">${esc(t)}</button>`).join(""):"";
+  const list=all.filter(n=>notaFiltro==="Todas"||n.tipo===notaFiltro);
+  $("notaList").innerHTML=list.length?list.map(notaCard).join(""):`<div class="card empty">${can?"Todavía no hay notas. Toca + para escribir la primera.":"Todavía no hay notas."}</div>`;
+  if(curNota&&$("sNota").classList.contains("open")) openNota(curNota.id);
+}
+function openNota(id){
+  const n=NOTAS.find(x=>x.id===id); if(!n){ $("sNota").classList.remove("open"); curNota=null; return; } curNota=n;
+  $("nTipo").textContent=n.tipo||"Nota"; $("nTitulo").textContent=n.titulo||"Sin título"; $("nFecha").textContent=notaFecha(n);
+  $("nBody").innerHTML=mdHTML(n.texto);
+  const can=!!(DB&&canWrite); $("notaEditBtn").hidden=!can; $("notaEditSpacer").hidden=can;
+  if(!$("sNota").classList.contains("open")){ $("sNota").classList.add("open"); $("sNota").scrollTop=0; }
+}
+function openNotaEd(id){
+  if(!DB||!canWrite) return; const n=id?NOTAS.find(x=>x.id===id):null; neId=n?n.id:null;
+  $("neHead").textContent=n?"Editar nota":"Nueva nota"; $("neTitulo").value=n?n.titulo||"":""; $("neTexto").value=n?n.texto||"":"";
+  neTipoSel=n?n.tipo||TIPOS[0]:TIPOS[0]; renderNeTipo(); $("neErr").textContent=""; $("neDel").hidden=!n; $("neDel").textContent="Eliminar nota";
+  $("sNotaEd").classList.add("open"); $("sNotaEd").scrollTop=0; if(!n) setTimeout(()=>$("neTitulo").focus(),60);
+}
+function renderNeTipo(){ const opts=[...TIPOS]; if(neTipoSel&&!opts.includes(neTipoSel)) opts.push(neTipoSel);
+  $("neTipo").innerHTML=opts.map(t=>`<button type="button" class="${t===neTipoSel?"on":""}" data-nt="${esc(t)}">${esc(t)}</button>`).join(""); }
+async function saveNota(){
+  const titulo=$("neTitulo").value.trim(), texto=$("neTexto").value.replace(/\s+$/,"");
+  if(!titulo){ $("neErr").textContent="Ponle un título a la nota."; return; }
+  if(!texto.trim()){ $("neErr").textContent="Escribe el texto de la nota."; return; }
+  const now=new Date().toISOString(); $("neSave").disabled=true;
+  try{
+    if(neId) await DB.collection("notas").doc(neId).update({titulo,texto,tipo:neTipoSel,editado:now});
+    else { const ref=DB.collection("notas").doc(); await ref.set({titulo,texto,tipo:neTipoSel,creado:now,editado:now}); neId=ref.id; }
+    $("sNotaEd").classList.remove("open");
+  }catch(e){ $("neErr").textContent="No se pudo guardar. Revisa tu conexión e intenta de nuevo."; }
+  $("neSave").disabled=false;
+}
+let neDelArmed=false;
+async function deleteNota(){
+  if(!neId) return;
+  if(!neDelArmed){ neDelArmed=true; $("neDel").textContent="¿Seguro? Toca otra vez para eliminarla"; setTimeout(()=>{neDelArmed=false;$("neDel").textContent="Eliminar nota"},4000); return; }
+  neDelArmed=false;
+  try{ await DB.collection("notas").doc(neId).delete(); $("sNotaEd").classList.remove("open"); $("sNota").classList.remove("open"); curNota=null; }
+  catch(e){ $("neErr").textContent="No se pudo eliminar. Intenta de nuevo."; }
+}
+document.addEventListener("click",e=>{
+  const c=e.target.closest("[data-nota]"); if(c){ openNota(c.dataset.nota); return; }
+  const f=e.target.closest("[data-nf]"); if(f){ notaFiltro=f.dataset.nf; renderNotas(); return; }
+  const t=e.target.closest("[data-nt]"); if(t){ neTipoSel=t.dataset.nt; renderNeTipo(); }
+});
+$("notasAll").onclick=()=>{ renderNotas(); $("sNotas").classList.add("open"); $("sNotas").scrollTop=0; };
+$("notasBack").onclick=()=>$("sNotas").classList.remove("open");
+$("notaBack").onclick=()=>{ $("sNota").classList.remove("open"); curNota=null; };
+$("notaNew").onclick=()=>openNotaEd(null);
+$("notaEditBtn").onclick=()=>curNota&&openNotaEd(curNota.id);
+$("neBack").onclick=()=>$("sNotaEd").classList.remove("open");
+$("neSave").onclick=saveNota; $("neDel").onclick=deleteNota;
+UNLOCK.then(d=>({json:()=>d.eventos||[]})).then(r=>r.json()).then(d=>{ EVENTS=Array.isArray(d)?d:[]; renderCal(); }).catch(()=>{ EVENTS=[]; renderCal(); });
+
 async function initDb(){
   DB=null; canWrite=false;
   const d=await UNLOCK; setStatus("Versión del coro · actualizada el "+d.stamp);
-  SETS=d.esquemas||[];
-  renderSets();
+  SETS=d.esquemas||[]; NOTAS=d.notas||[];
+  renderSets(); renderNotas();
 }
 
 UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   BASE=d; SONGS=d.map(x=>({id:x.id,cho:x.cho,...parse(x.cho)}));
   renderAll(); initDb();
   const h=decodeURIComponent(location.hash.slice(1)); if(h) openSong(h);
-}).catch(()=>{ $("recent").innerHTML='<div class="empty">No se pudieron cargar los cantos.</div>'; });
+}).catch(()=>{ setStatus("No se pudieron cargar los cantos."); });
 </script>
 <script>
 { let ev=null; const b=document.getElementById("installBtn");
