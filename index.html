@@ -240,6 +240,24 @@
   .sheet-bg.open{display:flex}
   .asheet{max-height:92vh;overflow:auto;width:min(460px,100%);background:var(--bg);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
   .evc{display:flex;gap:12px;width:100%;background:var(--card);border-radius:20px;padding:12px;box-shadow:var(--sh);margin-bottom:10px;text-align:left}
+  .mcal{padding:12px 12px 10px;margin-bottom:12px}
+  .mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .mnav b{font-size:19px;color:var(--pri);text-transform:capitalize}
+  .mnav .round{width:38px;height:38px}
+  .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .mdow span{text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:2px 0 4px}
+  .mday{position:relative;aspect-ratio:1;border:none;background:transparent;border-radius:12px;font-weight:600;font-size:14.5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+  .mday.out{visibility:hidden}
+  .mday.has{background:var(--mint)}
+  .mday.today{box-shadow:inset 0 0 0 2px var(--pri2)}
+  .mday.sel{background:var(--pri);color:#fff}
+  .mday.pastd{color:var(--muted)}
+  .mday .dots{display:flex;gap:3px;height:5px}
+  .mday .dots i{width:5px;height:5px;border-radius:50%;background:var(--pri2)}
+  .mday.sel .dots i{background:#fff}
+  .mday .dots i.pc{background:#c99a1c}
+  .mdayh{font-size:14px;font-weight:700;color:var(--pri);margin:4px 2px 8px}
+  .mtoday{display:block;margin:8px auto 0;border:1px solid var(--mint2);background:var(--card);color:var(--pri);font-weight:700;font-size:13px;border-radius:999px;padding:6px 14px}
   .evc.past{opacity:.62}
   .evc .cal{align-self:flex-start}
   .evc .tx{flex:1;min-width:0}
@@ -342,6 +360,16 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <!-- CALENDARIO -->
   <section id="vCal" hidden>
     <div class="shead2"><h2 class="serif">Calendario</h2></div>
+    <div class="card mcal">
+      <div class="mnav"><button class="round" id="mPrev" aria-label="Mes anterior"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+        <b class="serif" id="mTitle"></b>
+        <button class="round" id="mNext" aria-label="Mes siguiente"><svg class="i" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button></div>
+      <div class="mgrid mdow"><span>D</span><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span></div>
+      <div class="mgrid" id="mGrid"></div>
+      <button class="mtoday" id="mToday">Ir al mes actual</button>
+    </div>
+    <div id="mDay"></div>
+    <div class="mhead" style="margin-top:18px">Lista de eventos</div>
     <div class="seg" id="calSeg"><button data-c="up" class="on">Próximos</button><button data-c="past">Anteriores</button></div>
     <div id="calList"></div>
   </section>
@@ -1355,7 +1383,31 @@ function renderCal(){
   $("calList").innerHTML=h||`<div class="card empty">${calMode==="up"?"No hay eventos próximos en el calendario.":"Todavía no hay eventos anteriores."}</div>`;
   $("calSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.c===calMode));
   const nx=up.slice(0,2); $("homeCalHead").hidden=!nx.length; $("homeCal").innerHTML=nx.map(evCard).join("");
+  renderMonth();
 }
+let calMonth=null, selDay="";
+function renderMonth(){
+  const t=TODAY(); if(!calMonth){ const n=new Date(); calMonth=new Date(n.getFullYear(),n.getMonth(),1); }
+  const y=calMonth.getFullYear(), m=calMonth.getMonth(), first=new Date(y,m,1).getDay(), nd=new Date(y,m+1,0).getDate();
+  $("mTitle").textContent=MESL[m]+" "+y;
+  const byDay={}; for(const e of EVENTS) (byDay[e.fecha]=byDay[e.fecha]||[]).push(e);
+  let h=""; for(let i=0;i<first;i++) h+=`<span class="mday out"></span>`;
+  for(let d=1;d<=nd;d++){ const f=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0"), ev=byDay[f]||[];
+    const cls=["mday",ev.length?"has":"",f===t?"today":"",f===selDay?"sel":"",f<t?"pastd":""].filter(Boolean).join(" ");
+    const dots=ev.slice(0,3).map(e=>`<i class="${["Por confirmar","Por definir"].includes(e.estado)?"pc":""}"></i>`).join("");
+    h+=`<button class="${cls}" data-day="${f}" aria-label="${d} de ${MESL[m]}${ev.length?", "+ev.length+" evento"+(ev.length>1?"s":""):""}">${d}<span class="dots">${dots}</span></button>`; }
+  $("mGrid").innerHTML=h;
+  const n=new Date(); $("mToday").hidden=(y===n.getFullYear()&&m===n.getMonth());
+  if(selDay){ const ev=(byDay[selDay]||[]), d=pd(selDay);
+    const head=`<div class="mdayh">${["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"][d.getDay()]} ${d.getDate()} de ${MESL[d.getMonth()]}</div>`;
+    $("mDay").innerHTML=head+(ev.length?ev.map(evCard).join(""):`<div class="card empty">No hay eventos este día.</div>`); }
+  else $("mDay").innerHTML="";
+}
+$("mGrid").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(!b) return; selDay=selDay===b.dataset.day?"":b.dataset.day; renderMonth();
+  if(selDay) setTimeout(()=>$("mDay").scrollIntoView({behavior:"smooth",block:"nearest"}),30); });
+$("mPrev").onclick=()=>{ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1); selDay=""; renderMonth(); };
+$("mNext").onclick=()=>{ calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1); selDay=""; renderMonth(); };
+$("mToday").onclick=()=>{ calMonth=null; selDay=""; renderMonth(); };
 $("calSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; calMode=b.dataset.c; renderCal(); });
 
 /* ---------- Notas y formación ---------- */
