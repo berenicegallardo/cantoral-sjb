@@ -158,6 +158,7 @@
   .ln.hc .sg{padding-top:17px}
   .ch{position:absolute;left:0;top:0;font-weight:800;color:var(--pri2);font-size:13.5px;line-height:17px;white-space:nowrap}
   .ly{line-height:1.38}
+  .rep{display:inline-block;font-size:.78em;font-weight:800;color:var(--pri2);background:var(--mint);border-radius:999px;padding:0 .5em;line-height:1.5;vertical-align:.08em;letter-spacing:0}
   .nochords .ch{display:none}
   .nochords .ln.hc .sg{padding-top:0;margin-left:0!important}
   .chorus{font-weight:700;background:var(--soft);border-radius:14px;padding:10px 12px;border-left:4px solid var(--pri2)}
@@ -836,6 +837,7 @@ function go(v){
 }
 
 /* ---------- canto ---------- */
+const repHTML=h=>h.replace(/\(\s*[xX×]?\s*(\d+)\s*\)|(?<![\wÀ-ÿ])[xX×](\d+)(?![\wÀ-ÿ])/g,(m,a,b)=>`<span class="rep" title="Se repite ${a||b} veces">${m.replace(/\s+/g,"")}</span>`);
 function lineHTML(v){
   const parts=v.split(/(\[[^\]]*\])/); const segs=[]; let ch="";
   for(const p of parts){
@@ -844,7 +846,7 @@ function lineHTML(v){
   }
   if(ch) segs.push([ch,""]);
   const hasCh=segs.some(s=>s[0]);
-  const one=([c,t])=>`<span class="sg">${c?`<span class="ch">${esc(tr(c,shift()))}</span>`:""}<span class="ly">${esc(t)||(c?"\u200b":"")}</span></span>`;
+  const one=([c,t])=>`<span class="sg">${c?`<span class="ch">${esc(tr(c,shift()))}</span>`:""}<span class="ly">${repHTML(esc(t))||(c?"\u200b":"")}</span></span>`;
   // agrupa los pedazos de una misma palabra para que no se corten al hacer salto de renglón
   const groups=[]; let g=[];
   const pieces=[]; for(const [c,t] of segs){ const ws=t.split(/(?<=\s)/); ws.forEach((w,i)=>pieces.push([i?"":c,w])); if(!ws.length) pieces.push([c,""]); }
@@ -1076,6 +1078,8 @@ function confirmPick(){
 /* ---------- formato del editor: acordes arriba de la letra <-> ChordPro ---------- */
 const CHORD=/^\(?[A-G][#b]?(m|maj|min|sus|dim|aug|add|M|º|°)?\d*(sus\d*|add\d*|maj\d*)?(\/[A-G][#b]?)?\)?[.,]?$/;
 const NOISE=/^(\||-|–|x\d+|\(x?\d+\)|\/|\.+|%)$/i;
+const REP=/^(\(\s*x?\d+\s*\)|x\d+)$/i;
+const repsOf=t=>(t.match(/\S+/g)||[]).filter(x=>REP.test(x));
 const isChordLine=t=>{const k=t.trim().split(/\s+/).filter(x=>x&&!NOISE.test(x));return k.length>0&&k.every(x=>CHORD.test(x))};
 const isLabel=t=>/^\s*[^\[\]{}:]{1,30}:\s*$/.test(t)&&!isChordLine(t.replace(/:\s*$/,""));
 const CHORUS=/^(coro|chorus|estribillo)$/i;
@@ -1118,7 +1122,8 @@ function mergeChords(chLine, lyr){
     else { out+=base.slice(pos); pos=base.length; out+=(out.endsWith("]")||out.endsWith(" ")?" ":" ")+"["+c+"]"; }
   }
   out+=base.slice(pos);
-  return out.replace(/\s+$/,"");
+  const reps=repsOf(chLine).filter(r=>!base.includes(r));
+  return (out.replace(/\s+$/,"")+(reps.length?" "+reps.join(" "):"")).replace(/\s+$/,"");
 }
 function editorToCho(f, keep){
   const head=[`{title: ${f.title}}`,`{momento: ${f.momento}}`];
@@ -1141,7 +1146,7 @@ function editorToCho(f, keep){
     if(isChordLine(t)){
       const nx=L[i+1];
       if(nx!==undefined&&nx.trim()!==""&&!isChordLine(nx)&&!isLabel(nx)){ out.push(mergeChords(t,nx)); i++; continue; }
-      out.push(t.trim().split(/\s+/).filter(x=>!NOISE.test(x)).map(c=>"["+c.replace(/[.,]$/,"")+"]").join(" ")); continue;
+      out.push([...t.trim().split(/\s+/).filter(x=>!NOISE.test(x)).map(c=>"["+c.replace(/[.,]$/,"")+"]"),...repsOf(t)].join(" ")); continue;
     }
     out.push(t.replace(/\s+$/,""));
   }
@@ -1633,7 +1638,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="36dd7dca7669"; let busy=false, last=0, appPending=false;
+{ const APP_ID="bb48539f6713"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
