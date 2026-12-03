@@ -284,6 +284,17 @@
   .nedit input,.nedit textarea{width:100%;font-size:16px;border:1.5px solid var(--mint2);background:var(--soft);border-radius:14px;padding:11px 13px;outline:none}
   .nedit textarea{line-height:1.5;resize:vertical}
   .nedit input:focus,.nedit textarea:focus{border-color:var(--pri2)}
+  .keyask{background:var(--mint);border-radius:14px;padding:11px 12px;margin:8px 0 4px;font-size:14px;color:var(--ink)}
+  .keyask .kabtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .keyask .pill{font-size:13px}
+  .ibar{display:flex;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .ib{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;padding:9px 0 7px;border-radius:16px;border:1px solid var(--mint2);background:var(--card);color:var(--pri);font-size:11px;font-weight:700}
+  .ib .i{width:22px;height:22px}
+  .ib.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  .ib:disabled{opacity:.55}
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);background:var(--ink);color:#fff;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;width:max-content;max-width:88vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .screen{overflow-x:hidden}
   .sslbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:10px 2px 8px}
   html.lat .kb{font-size:11.5px;letter-spacing:-.02em}
   html.lat .nopt .kb{font-size:13px}
@@ -413,12 +424,15 @@ html.locked .app,html.locked .nav{visibility:hidden}
       <button class="pill m" id="tDown">− ½ tono</button>
       <button class="pill o" id="tReset">Original</button>
       <button class="pill m" id="tUp">+ ½ tono</button>
-      <button class="pill o" id="tChords">Ocultar acordes</button>
     </div>
-    <button class="pill o savetone" id="tCapo" hidden>Ver sin capo (tono real)</button>
+    <div class="ibar">
+      <button class="ib" id="tChords" aria-label="Ocultar acordes"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Acordes</span></button>
+      <button class="ib" id="tCapo" hidden aria-label="Ver sin capo"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 8h18M3 16h18"/></svg><span>Sin capo</span></button>
+      <button class="ib" id="dlSong" hidden aria-label="Descargar PDF de este canto"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>PDF</span></button>
+      <button class="ib" id="cpSong" aria-label="Copiar en ChordPro para Songbook Pro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>ChordPro</span></button>
+    </div>
     <button class="pill g savetone" id="saveTone" hidden>Guardar este tono en el esquema</button>
-    <button class="pill o savetone" id="dlSong" hidden>Descargar PDF de este canto</button>
-    <button class="pill o savetone" id="cpSong">Copiar en ChordPro (Songbook Pro)</button>
+
   </div>
   <div class="card" style="margin-top:12px"><div class="song" id="vSong"></div></div>
   <div class="src" id="vSrc"></div>
@@ -606,6 +620,10 @@ html.locked .app,html.locked .nav{visibility:hidden}
     <div class="two">
       <div><label for="eKey">Tono</label><input id="eKey" placeholder="Ej. G" autocomplete="off"></div>
       <div><label for="eCapo">Capo</label><input id="eCapo" placeholder="Sin capo" autocomplete="off"></div>
+    </div>
+    <div class="keyask" id="eKeyAsk" hidden>
+      <div id="eKeyAskTx"></div>
+      <div class="kabtn"><button type="button" class="pill g" id="eKeyYes">Sí, pasar los acordes</button><button type="button" class="pill o" id="eKeyNo">No, solo cambiar el nombre</button></div>
     </div>
     <label for="eNotas">Notas <span style="font-weight:400;color:var(--muted)">(una por renglón: autor, ritmo, tono real…)</span></label>
     <textarea id="eNotas" class="enotas" rows="3" spellcheck="false" placeholder="Ej. 6/8&#10;Marco López"></textarea>
@@ -849,8 +867,8 @@ function renderSong(){
   if(semis) bits.push((semis>0?"subido ":"bajado ")+Math.abs(semis)/2+" tono"+(Math.abs(semis)>2?"s":""));
   else bits.push("tono original");
   $("vCapo").textContent=bits.join(" · ");
-  $("tChords").textContent=showCh?"Ocultar acordes":"Mostrar acordes";
-  $("tCapo").hidden=!cp; $("tCapo").textContent=sin?"Ver con capo "+cp:"Ver sin capo (tono real)";
+  $("tChords").classList.toggle("on",!showCh); $("tChords").setAttribute("aria-label",showCh?"Ocultar acordes":"Mostrar acordes"); $("tChords").querySelector("span").textContent=showCh?"Acordes":"Sin acordes";
+  $("tCapo").hidden=!cp; $("tCapo").classList.toggle("on",sin); $("tCapo").setAttribute("aria-label",sin?"Ver con capo "+cp:"Ver sin capo (tono real)"); $("tCapo").querySelector("span").textContent=sin?"Tono real":"Sin capo";
   const it=setPos>=0&&curSet?curSet.items[setPos]:null;
   $("saveTone").hidden=!(it&&DB&&canWrite&&(it.semis||0)!==semis);
 }
@@ -1116,6 +1134,21 @@ function editorToCho(f, keep){
 const slug=s=>norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"canto";
 
 
+let edKeyBase="";
+const KEYRE=/^\s*([A-G])([#b]?)(m?)/;
+function keyIdx(k){ const m=String(k||"").match(KEYRE); if(!m) return -1; const n=ALIAS[m[1]+m[2]]||(m[1]+m[2]); return NOTES.indexOf(n); }
+function transposeCho(cho, d, toKey){
+  const flats=/b/.test(toKey)||/^(F|Dm|Gm|Cm|Fm)$/.test(String(toKey).trim());
+  const SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  const tn=n=>{ n=ALIAS[n]||n; const i=NOTES.indexOf(n); return i<0?n:(flats?FL:SH)[((i+d)%12+12)%12]; };
+  return cho.replace(/\[([^\]]*)\]/g,(x,c)=>"["+c.replace(/[A-G][#b]?/g,tn)+"]");
+}
+function askKeyChange(){
+  const nk=$("eKey").value.trim(), a=keyIdx(edKeyBase), b=keyIdx(nk);
+  if(a<0||b<0||a===b||!/\[/.test(editorToCho(formNow(),editing&&editing.keep||{}))){ edKeyBase=nk; $("eKeyAsk").hidden=true; return; }
+  $("eKeyAskTx").innerHTML=`Cambiaste el tono de <b>${esc(edKeyBase)}</b> a <b>${esc(nk)}</b>. ¿Quieres pasar también todos los acordes del canto a <b>${esc(nk)}</b>?`;
+  $("eKeyAsk").hidden=false;
+}
 function formNow(){return {title:$("eTitle").value.trim(), momento:$("eMom").value.trim(), key:$("eKey").value.trim(), capo:$("eCapo").value.trim(), notas:$("eNotas").value.trim(), text:$("eText").value}}
 const formKey=f=>JSON.stringify(f);
 function openEditor(id){
@@ -1126,7 +1159,7 @@ function openEditor(id){
   if(s){ const r=choToEditor(s.cho); text=r.text; m=r.meta; editing.keep={notas:r.meta.notas, fuente:r.meta.fuente||""}; }
   $("eHead").textContent=s?"Editar canto":"Nuevo canto";
   $("eTitle").value=s?(m.title||""):""; setEMom(s?(m.momento||""):(filter!=="Todos"?filter:""));
-  $("eKey").value=s?(m.key||""):""; $("eCapo").value=s?(m.capo||""):""; $("eNotas").value=s?(m.notas||[]).join("\n"):""; $("eText").value=text;
+  $("eKey").value=s?(m.key||""):""; edKeyBase=$("eKey").value; $("eKeyAsk").hidden=true; $("eCapo").value=s?(m.capo||""):""; $("eNotas").value=s?(m.notas||[]).join("\n"):""; $("eText").value=text;
   $("eErr").textContent="";
   const ov=s&&OVR[s.id], inBase=s&&BASE.some(b=>b.id===s.id);
   $("eRestore").hidden=!(ov&&inBase); $("eDelete").hidden=!(s&&!inBase);
@@ -1275,12 +1308,19 @@ function chordProOf(song,k,sinCapo){
   return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n";
 }
 $("cpSong").onclick=async()=>{ if(!cur) return; const cp=SINCAPO?capoOf(cur):0, txt=chordProOf(cur,semis+cp,cp>0), b=$("cpSong");
-  try{ await navigator.clipboard.writeText(txt); b.textContent="¡Copiado! Pégalo en Songbook Pro"; setTimeout(()=>b.textContent="Copiar en ChordPro (Songbook Pro)",2600); }
+  try{ await navigator.clipboard.writeText(txt); say("Copiado en ChordPro · pégalo en Songbook Pro"); }
   catch(e){ $("cpText").value=txt; $("cpSheet").classList.add("open"); setTimeout(()=>{ $("cpText").focus(); $("cpText").select(); },80); } };
 $("cpClose").onclick=()=>$("cpSheet").classList.remove("open");
 $("cpSheet").addEventListener("click",e=>{ if(e.target.id==="cpSheet") $("cpSheet").classList.remove("open"); });
-$("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll(); };
-$("tChords").onclick=()=>{showCh=!showCh;renderSong()};
+$("eKey").addEventListener("change",askKeyChange);
+$("eKeyYes").onclick=()=>{ const nk=$("eKey").value.trim(), d=keyIdx(nk)-keyIdx(edKeyBase);
+  const cho=transposeCho(editorToCho(formNow(),editing.keep), d, nk); $("eText").value=choToEditor(cho).text;
+  edKeyBase=nk; $("eKeyAsk").hidden=true; };
+$("eKeyNo").onclick=()=>{ edKeyBase=$("eKey").value.trim(); $("eKeyAsk").hidden=true; };
+$("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll();
+  say(SINCAPO?"Sin capo: acordes en el tono real":"Con capo "+capoOf(cur)+": acordes como están escritos"); };
+let toastT=0; function say(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2400); }
+$("tChords").onclick=()=>{showCh=!showCh;renderSong(); say(showCh?"Acordes visibles":"Acordes ocultos · solo letra")};
 $("editBtn").onclick=()=>cur&&openEditor(cur.id);
 $("navNew").onclick=()=>{ if(DB&&canWrite) $("plusMenu").classList.add("open"); else setStatus("Para agregar cantos o esquemas abre la página con tu sesión de Claude."); };
 $("heroNew").onclick=()=>openEditor(null);
@@ -1386,10 +1426,11 @@ async function buildPdf(entries, header){
 }
 const fileName=t=>(String(t||"canto").normalize("NFC").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,90)||"canto")+".pdf";
 async function savePdf(btn, make, name){
-  if(!DL) return; const old=btn.textContent; btn.disabled=true; btn.textContent="Preparando PDF…";
-  try{ const data=await make(); btn.textContent="Descargando…"; await DL.save({filename:fileName(name),data}); btn.textContent="PDF listo ✓"; }
-  catch(e){ const c=e&&e.code; btn.textContent=c==="declined"?"Descarga cancelada":c==="host_unavailable"?"Ábrelo en el navegador para descargar":c==="rate_limited"?"Espera un momento y vuelve a intentar":"No se pudo crear el PDF"; }
-  setTimeout(()=>{btn.textContent=old;btn.disabled=false;},2600);
+  if(!DL) return; const icon=btn.classList.contains("ib"), old=btn.textContent, show=m=>icon?say(m):(btn.textContent=m);
+  btn.disabled=true; show("Preparando PDF…");
+  try{ const data=await make(); show("Descargando PDF…"); await DL.save({filename:fileName(name),data}); show("PDF listo ✓"); }
+  catch(e){ const c=e&&e.code; show(c==="declined"?"Descarga cancelada":c==="host_unavailable"?"Ábrelo en el navegador para descargar":c==="rate_limited"?"Espera un momento y vuelve a intentar":"No se pudo crear el PDF"); }
+  setTimeout(()=>{ if(!icon) btn.textContent=old; btn.disabled=false; },icon?600:2600);
 }
 $("dlSong").onclick=()=>{ if(!cur) return; const s=cur, k=semis; savePdf($("dlSong"),()=>buildPdf([pdfEntry(s,k)],null), s.meta.title+(k?` (${k>0?"+":""}${k/2} tono)`:"")); };
 $("dlSet").onclick=()=>{ if(!curSet) return; const s=curSet;
@@ -1565,6 +1606,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   const h=decodeURIComponent(location.hash.slice(1)); if(h) openSong(h);
 }).catch(()=>{ setStatus("No se pudieron cargar los cantos."); });
 </script>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 { let ev=null; const b=document.getElementById("installBtn");
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;if(b)b.hidden=false;});
