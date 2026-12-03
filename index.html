@@ -418,6 +418,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
     <button class="pill o savetone" id="tCapo" hidden>Ver sin capo (tono real)</button>
     <button class="pill g savetone" id="saveTone" hidden>Guardar este tono en el esquema</button>
     <button class="pill o savetone" id="dlSong" hidden>Descargar PDF de este canto</button>
+    <button class="pill o savetone" id="cpSong">Copiar en ChordPro (Songbook Pro)</button>
   </div>
   <div class="card" style="margin-top:12px"><div class="song" id="vSong"></div></div>
   <div class="src" id="vSrc"></div>
@@ -552,6 +553,14 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div class="grab"></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b class="serif" style="font-size:19px;color:var(--pri)" id="dayTitle"></b><button class="round" id="dayClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
   <div id="mDay"></div>
+</div></div>
+
+<!-- CHORDPRO (respaldo si no se puede copiar solo) -->
+<div class="sheet-bg" id="cpSheet" style="z-index:30"><div class="asheet">
+  <div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="serif" style="font-size:19px;color:var(--pri)">Copiar en ChordPro</b><button class="round" id="cpClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
+  <div class="ssnote" style="margin:0 2px 8px">Mantén presionado el texto, elige <b>Seleccionar todo</b> y luego <b>Copiar</b>. En Songbook Pro: <b>+</b> → nueva canción → pega el texto.</div>
+  <textarea id="cpText" readonly rows="14" style="width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1.5px solid var(--mint2);background:var(--soft);border-radius:14px;padding:10px"></textarea>
 </div></div>
 
 <!-- AJUSTES -->
@@ -1248,6 +1257,28 @@ $("vBack").onclick=closeSong;
 $("tUp").onclick=()=>{semis++;renderSong()};
 $("tDown").onclick=()=>{semis--;renderSong()};
 $("tReset").onclick=()=>{semis=0;renderSong()};
+function chordProOf(song,k,sinCapo){
+  const tp=c=>(k||NOTA!=="orig")?c.replace(/[A-G][#b]?/g,n=>trNote(n,k||0)):c;   // nunca Do-Re-Mi: Songbook Pro necesita letras
+  const out=[]; let times=[];
+  for(const raw of String(song.cho||"").split(/\r?\n/)){
+    const m=raw.match(/^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i);
+    if(m){ const dname=m[1].toLowerCase(), v=m[2]||"";
+      if(["id","momento","fuente","new_song"].includes(dname)) continue;
+      if(dname==="nota"){ const t=v.match(/^\d{1,2}\/\d{1,2}$/); if(t) times.push(v); continue; }
+      if(dname==="key"){ out.push(`{key: ${tp(v)}}`); continue; }
+      if(dname==="capo"){ if(!sinCapo) out.push(`{capo: ${v}}`); continue; }
+      if(dname==="title") { out.push(`{title: ${v}}`); continue; }
+      out.push(raw.trim()); continue; }
+    out.push(raw.replace(/\[([^\]]*)\]/g,(x,c)=>"["+tp(c)+"]"));
+  }
+  if(times.length){ const i=out.findIndex(l=>!/^\{(title|key|capo)/.test(l)); out.splice(i<0?out.length:i,0,`{time: ${times[0]}}`); }
+  return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n";
+}
+$("cpSong").onclick=async()=>{ if(!cur) return; const cp=SINCAPO?capoOf(cur):0, txt=chordProOf(cur,semis+cp,cp>0), b=$("cpSong");
+  try{ await navigator.clipboard.writeText(txt); b.textContent="¡Copiado! Pégalo en Songbook Pro"; setTimeout(()=>b.textContent="Copiar en ChordPro (Songbook Pro)",2600); }
+  catch(e){ $("cpText").value=txt; $("cpSheet").classList.add("open"); setTimeout(()=>{ $("cpText").focus(); $("cpText").select(); },80); } };
+$("cpClose").onclick=()=>$("cpSheet").classList.remove("open");
+$("cpSheet").addEventListener("click",e=>{ if(e.target.id==="cpSheet") $("cpSheet").classList.remove("open"); });
 $("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll(); };
 $("tChords").onclick=()=>{showCh=!showCh;renderSong()};
 $("editBtn").onclick=()=>cur&&openEditor(cur.id);
