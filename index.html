@@ -154,10 +154,12 @@
   .stz{margin-bottom:14px}
   .ln{display:flex;flex-wrap:wrap;align-items:flex-end;min-height:1.4em}
   .wg{display:inline-flex;align-items:flex-end;white-space:pre}
-  .sg{display:inline-flex;flex-direction:column;white-space:pre}
-  .ch{font-weight:800;color:var(--pri2);font-size:13.5px;line-height:1.2;min-height:1.2em;padding-right:6px}
+  .sg{display:inline-flex;flex-direction:column;white-space:pre;position:relative}
+  .ln.hc .sg{padding-top:17px}
+  .ch{position:absolute;left:0;top:0;font-weight:800;color:var(--pri2);font-size:13.5px;line-height:17px;white-space:nowrap}
   .ly{line-height:1.38}
   .nochords .ch{display:none}
+  .nochords .ln.hc .sg{padding-top:0;margin-left:0!important}
   .chorus{font-weight:700;background:var(--soft);border-radius:14px;padding:10px 12px;border-left:4px solid var(--pri2)}
   .cmt{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
   .src{font-size:11.5px;color:var(--muted);margin-top:14px;text-align:center}
@@ -842,14 +844,30 @@ function lineHTML(v){
   }
   if(ch) segs.push([ch,""]);
   const hasCh=segs.some(s=>s[0]);
-  const one=([c,t])=>`<span class="sg">${hasCh?`<span class="ch">${esc(tr(c,shift()))||"&nbsp;"}</span>`:""}<span class="ly">${esc(t)||(c?"&nbsp;":"")}</span></span>`;
+  const one=([c,t])=>`<span class="sg">${c?`<span class="ch">${esc(tr(c,shift()))}</span>`:""}<span class="ly">${esc(t)||(c?"\u200b":"")}</span></span>`;
   // agrupa los pedazos de una misma palabra para que no se corten al hacer salto de renglón
   const groups=[]; let g=[];
   const pieces=[]; for(const [c,t] of segs){ const ws=t.split(/(?<=\s)/); ws.forEach((w,i)=>pieces.push([i?"":c,w])); if(!ws.length) pieces.push([c,""]); }
   for(const sg of pieces){ g.push(sg); if(/\s$/.test(sg[1])||sg[1]===""){ groups.push(g); g=[]; } }
   if(g.length) groups.push(g);
-  return `<div class="ln">`+groups.map(gr=>`<span class="wg">${gr.map(one).join("")}</span>`).join("")+`</div>`;
+  return `<div class="ln${hasCh?" hc":""}">`+groups.map(gr=>`<span class="wg">${gr.map(one).join("")}</span>`).join("")+`</div>`;
 }
+/* acordes encima del texto sin abrir huecos; solo separa cuando dos acordes chocan */
+function fitChords(root){
+  if(!root||root.classList.contains("nochords")) return;
+  if(!root.getClientRects().length||!root.offsetWidth){ cancelAnimationFrame(fitChords.raf); fitChords.raf=requestAnimationFrame(()=>{ if(root.offsetWidth) fitChords(root); }); return; }
+  root.querySelectorAll(".ln.hc").forEach(ln=>{
+    const sgs=[...ln.querySelectorAll(".sg")]; sgs.forEach(x=>x.style.marginLeft="");
+    let prevR=-1e9, prevTop=null;
+    for(const sg of sgs){
+      const ch=sg.querySelector(".ch"); if(!ch) continue;
+      let r=ch.getBoundingClientRect();
+      if(prevTop!==null&&Math.abs(r.top-prevTop)<4&&r.left<prevR+6){ sg.style.marginLeft=Math.ceil(prevR+6-r.left)+"px"; r=ch.getBoundingClientRect(); }
+      prevR=r.right; prevTop=r.top;
+    }
+  });
+}
+addEventListener("resize",()=>{ clearTimeout(fitChords.t); fitChords.t=setTimeout(()=>fitChords($("vSong")),120); });
 function renderSong(){
   const s=cur; let html="", stz=[], isCh=false;
   const flush=()=>{if(stz.length)html+=`<div class="stz${isCh?" chorus":""}">${stz.join("")}</div>`;stz=[];};
@@ -859,7 +877,7 @@ function renderSong(){
     stz.push(l.t==="cmt"?`<div class="cmt">${esc(l.v)}</div>`:lineHTML(l.v));
   }
   flush();
-  $("vSong").innerHTML=html; $("vSong").classList.toggle("nochords",!showCh);
+  $("vSong").innerHTML=html; $("vSong").classList.toggle("nochords",!showCh); fitChords($("vSong"));
   const cp=capoOf(s), sin=SINCAPO&&cp>0;
   $("vKey").textContent=s.meta.key?tr(s.meta.key,shift()):(semis?(semis>0?"+":"")+semis/2+" tono":"—");
   const bits=[];
@@ -1615,7 +1633,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="4086e945b415"; let busy=false, last=0, appPending=false;
+{ const APP_ID="36dd7dca7669"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
