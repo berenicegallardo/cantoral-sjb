@@ -665,8 +665,9 @@ const UNLOCK=new Promise(ok=>{
     const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
     const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:un(e.salt),iterations:e.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
     let b; try{ b=await crypto.subtle.decrypt({name:"AES-GCM",iv:un(e.iv)},k,un(e.ct)); }catch(x){ const er=new Error("clave"); er.bad=true; throw er; }
-    return JSON.parse(new TextDecoder().decode(b));
+    window.DATA_ID=e.id||""; return JSON.parse(new TextDecoder().decode(b));
   }
+  window.__dec=dec;
   const f=document.getElementById("lockForm"), pw=document.getElementById("pw"), err=document.getElementById("lockErr"), btn=document.getElementById("lockBtn");
   async function go(p,silent){ if(!p) return; btn.disabled=true; btn.textContent="Entrando…"; err.textContent="";
     try{ const d=await dec(p); try{localStorage.setItem("cantoral-pw",p)}catch(x){} document.getElementById("lock").remove(); document.documentElement.classList.remove("locked"); ok(d); }
@@ -1613,6 +1614,30 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   if(b) b.onclick=async()=>{ if(!ev) return; ev.prompt(); await ev.userChoice; ev=null; b.hidden=true; };
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+{ const APP_ID="4086e945b415"; let busy=false, last=0, appPending=false;
+  const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
+  async function check(){
+    if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
+    try{
+      if(appPending&&atHome()){ location.reload(); return; }
+      const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const v=await r.json();
+      if(v.app&&v.app!==APP_ID){ if(atHome()){ location.reload(); return; } appPending=true; }
+      if(v.data&&v.data!==window.DATA_ID){
+        let pw=""; try{pw=localStorage.getItem("cantoral-pw")||""}catch(x){} if(!pw) return;
+        const d=await window.__dec(pw);
+        BASE=d.cantos||[]; OVR={}; applyData();
+        SETS=d.esquemas||[]; renderSets(); if(curSet){ const n=SETS.find(x=>x.id===curSet.id); if(n){ curSet=n; if($("sSet").classList.contains("open")) renderSet(); } }
+        NOTAS=d.notas||[]; renderNotas();
+        EVENTS=Array.isArray(d.eventos)?d.eventos:[]; renderCal();
+        setStatus("Versión del coro · actualizada el "+d.stamp);
+        say("Cantoral actualizado ✓");
+      }
+    }catch(e){} finally{ busy=false; }
+  }
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) check(); });
+  addEventListener("focus",check); addEventListener("pageshow",check);
+  setInterval(check,5*60*1000);
 }
 </script>
 </body>
