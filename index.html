@@ -189,6 +189,7 @@
   .setc .tx b{display:block;font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .setc .tx span{font-size:12.5px;color:var(--muted)}
   .tchip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--pri2);border:1px solid var(--mint2);margin-right:6px}
+  .tchip.mine{background:var(--pri2);color:#fff;border-color:var(--pri2)}
   .past{opacity:.72}
   .sitem{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;text-align:left;padding:11px 2px;border-bottom:1px solid var(--line)}
   .sitem:last-child{border-bottom:none}
@@ -310,7 +311,8 @@
   .aopt b{display:block;font-size:15px}
   .aopt span{font-size:12.5px;color:var(--muted)}
 #sEdit textarea.enotas{min-height:0;height:auto;font-family:inherit;font-size:14px;line-height:1.45;resize:vertical}
-#navNew,#vSrc,#heroNew,#setNew,#editBtn,#setEditBtn{display:none!important}
+#navNew,#vSrc,#heroNew,#editBtn,#eDelete,#notaNew,#notaEditBtn{display:none!important}
+#editSpacer,#notaNewSpacer,#notaEditSpacer{display:inline-block!important}
 #installBtn{margin-top:10px}
 #lock{position:fixed;inset:0;z-index:200;background:var(--page);display:flex;align-items:center;justify-content:center;padding:24px}
 #lock .lbox{width:100%;max-width:360px;background:var(--card);border-radius:28px;padding:28px 22px;box-shadow:var(--sh);text-align:center}
@@ -891,7 +893,7 @@ function renderSong(){
   $("tChords").classList.toggle("on",!showCh); $("tChords").setAttribute("aria-label",showCh?"Ocultar acordes":"Mostrar acordes"); $("tChords").querySelector("span").textContent=showCh?"Acordes":"Sin acordes";
   $("tCapo").hidden=!cp; $("tCapo").classList.toggle("on",sin); $("tCapo").setAttribute("aria-label",sin?"Ver con capo "+cp:"Ver sin capo (tono real)"); $("tCapo").querySelector("span").textContent=sin?"Tono real":"Sin capo";
   const it=setPos>=0&&curSet?curSet.items[setPos]:null;
-  $("saveTone").hidden=!(it&&DB&&canWrite&&(it.semis||0)!==semis);
+  $("saveTone").hidden=!(it&&DB&&canWrite&&!curSet.shared&&(it.semis||0)!==semis);
 }
 function openSong(id, fromSet){
   if(!fromSet){ setPos=-1; }
@@ -942,7 +944,7 @@ function setCard(s){
   const past=s.fecha&&s.fecha<TODAY();
   const cal=s.fecha?(()=>{const [y,m,d]=s.fecha.split("-").map(Number);return `<span class="cal"><b>${d}</b><span>${MESES[m-1]}</span></span>`})():`<span class="cal none"><b>—</b><span>fecha</span></span>`;
   const n=(s.items||[]).length;
-  return `<button class="setc${past?" past":""}" data-set="${esc(s.id)}">${cal}<span class="tx"><b>${esc(s.nombre||"Sin nombre")}</b><span><span class="tchip">${esc(s.tipo||"Misa")}</span>${n} canto${n===1?"":"s"}${s.hora?" · "+esc(fmtSetDate({fecha:"2000-01-01",hora:s.hora}).split(" · ")[1]):""}</span></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`;
+  return `<button class="setc${past?" past":""}" data-set="${esc(s.id)}">${cal}<span class="tx"><b>${esc(s.nombre||"Sin nombre")}</b><span><span class="tchip">${esc(s.tipo||"Misa")}</span>${s.mine?`<span class="tchip mine">Mío</span>`:""}${n} canto${n===1?"":"s"}${s.hora?" · "+esc(fmtSetDate({fecha:"2000-01-01",hora:s.hora}).split(" · ")[1]):""}</span></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`;
 }
 function sortedSets(){
   const t=TODAY();
@@ -972,7 +974,7 @@ function renderSet(){
   const s=SETS.find(x=>x.id===curSet.id); if(!s){ $("sSet").classList.remove("open"); curSet=null; return; } curSet=s;
   $("setName").textContent=s.nombre||"Sin nombre"; $("setTipo").textContent=s.tipo||"Misa"; $("setDate").textContent=fmtSetDate(s,true);
   $("setNotas").hidden=!s.notas; $("setNotas").textContent=s.notas||"";
-  const can=!!(DB&&canWrite); $("setEditBtn").hidden=!can; $("setEditSpacer").hidden=can;
+  const can=!!(DB&&canWrite&&!s.shared); $("setEditBtn").hidden=!can; $("setEditSpacer").hidden=can;
   $("setDelBtn").hidden=!can; $("setDelErr").textContent="";
   const items=s.items||[]; $("setPlay").hidden=!items.length;
   $("setItems").innerHTML=items.length?items.map((it,i)=>{const so=itemSong(it);
@@ -985,7 +987,7 @@ function playAt(i){ if(!curSet) return; const it=curSet.items[i]; if(!it) return
 
 function openSetEditor(id, dup){
   if(!DB||!canWrite) return;
-  const s=id?SETS.find(x=>x.id===id):null;
+  const s=id?SETS.find(x=>x.id===id):null; if(s&&s.shared&&!dup) return;
   setEd={id:dup?null:(s?s.id:null), tipo:s?s.tipo||"Misa":"Misa", items:s?JSON.parse(JSON.stringify(s.items||[])):[]};
   $("seHead").textContent=dup?"Duplicar esquema":(s?"Editar esquema":"Nuevo esquema");
   $("seName").value=s?(dup?(s.nombre||"")+" (copia)":s.nombre||""):""; $("seDate").value=s&&!dup?s.fecha||"":""; $("seTime").value=s?s.hora||"":""; $("seNotas").value=s?s.notas||"":"";
@@ -1186,7 +1188,7 @@ function openEditor(id){
   $("eKey").value=s?(m.key||""):""; edKeyBase=$("eKey").value; $("eKeyAsk").hidden=true; $("eCapo").value=s?(m.capo||""):""; $("eNotas").value=s?(m.notas||[]).join("\n"):""; $("eText").value=text;
   $("eErr").textContent="";
   const ov=s&&OVR[s.id], inBase=s&&BASE.some(b=>b.id===s.id);
-  $("eRestore").hidden=!(ov&&inBase); $("eDelete").hidden=!(s&&!inBase);
+  $("eRestore").hidden=!(ov&&inBase); $("eDelete").hidden=!s;
   edStart=formKey(formNow()); $("eSave").disabled=false;
   $("sEdit").classList.add("open"); $("sEdit").scrollTop=0;
   (s?$("eText"):$("eTitle")).focus({preventScroll:true});
@@ -1225,14 +1227,16 @@ async function deleteSong(){
   if(!editing||!editing.id) return;
   if(!delArmed){ delArmed=true; $("eDelete").textContent="Toca otra vez para confirmar"; setTimeout(()=>{delArmed=false;$("eDelete").textContent="Eliminar canto"},4000); return; }
   delArmed=false; $("eDelete").textContent="Eliminar canto";
-  try{ await DB.collection("cantos").doc(editing.id).delete(); editing=null; $("sEdit").classList.remove("open"); closeSong(); applyData(); }
+  const id=editing.id, inBase=BASE.some(b=>b.id===id);
+  try{ if(inBase) await DB.collection("cantos").doc(id).set({borrado:true, editado:new Date().toISOString()}); else await DB.collection("cantos").doc(id).delete();
+    if(OVR[id]&&!inBase) delete OVR[id]; editing=null; $("sEdit").classList.remove("open"); closeSong(); applyData(); say("Canto eliminado"); }
   catch(e){ $("eErr").textContent="No se pudo eliminar. Intenta de nuevo."; }
 }
 
 function applyData(){
   const map=new Map(BASE.map(b=>[b.id,{id:b.id,cho:b.cho,edited:false,isNew:false}]));
   for(const [id,snap] of Object.entries(OVR)){
-    const d=snap.data(); if(!d||typeof d.cho!=="string") continue;
+    const d=snap.data(); if(d&&d.borrado){ map.delete(id); continue; } if(!d||typeof d.cho!=="string") continue;
     map.set(id,{id,cho:d.cho,edited:true,isNew:!BASE.some(b=>b.id===id),when:d.editado||""});
   }
   SONGS=[...map.values()].map(x=>({...x,...parse(x.cho)}));
@@ -1618,10 +1622,25 @@ $("neSave").onclick=saveNota; $("neDel").onclick=deleteNota;
 UNLOCK.then(d=>({json:()=>d.eventos||[]})).then(r=>r.json()).then(d=>{ EVENTS=Array.isArray(d)?d:[]; renderCal(); }).catch(()=>{ EVENTS=[]; renderCal(); });
 
 async function initDb(){
-  DB=null; canWrite=false;
   const d=await UNLOCK; setStatus("Versión del coro · actualizada el "+d.stamp);
-  SETS=d.esquemas||[]; NOTAS=d.notas||[];
-  renderSets(); renderNotas();
+  /* esquemas propios: se guardan solo en este teléfono */
+  const KEY="cantoral-mis-esquemas";
+  const loadMine=()=>{ try{ const a=JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+  const saveMine=a=>{ localStorage.setItem(KEY,JSON.stringify(a)); };
+  let SHARED=(d.esquemas||[]).map(x=>({...x,shared:true,items:Array.isArray(x.items)?x.items:[]}));
+  const refresh=()=>{ SETS=[...SHARED,...loadMine().map(x=>({...x,mine:true,items:Array.isArray(x.items)?x.items:[]}))]; renderSets();
+    if(curSet){ const n=SETS.find(x=>x.id===curSet.id); if(n){ curSet=n; if($("sSet").classList.contains("open")) renderSet(); } } };
+  window.setShared=a=>{ SHARED=(a||[]).map(x=>({...x,shared:true,items:Array.isArray(x.items)?x.items:[]})); refresh(); };
+  const newId=()=>"m"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const docRef=id=>({ id,
+    async set(data){ const a=loadMine().filter(x=>x.id!==id); a.push({id,...data}); saveMine(a); refresh(); },
+    async update(data){ const a=loadMine(); const i=a.findIndex(x=>x.id===id); if(i<0){ const e=new Error("solo lectura"); e.code="invalid_argument"; throw e; } a[i]={...a[i],...data}; saveMine(a); refresh(); },
+    async delete(){ saveMine(loadMine().filter(x=>x.id!==id)); refresh(); } });
+  DB={ collection(name){ if(name!=="esquemas") return { doc(){ const e=new Error("solo lectura"); e.code="invalid_argument"; throw e; } };
+    return { doc:id=>docRef(id||newId()) }; } };
+  canWrite=true;
+  NOTAS=d.notas||[];
+  refresh(); renderNotas();
 }
 
 UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
@@ -1638,7 +1657,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="bb48539f6713"; let busy=false, last=0, appPending=false;
+{ const APP_ID="1a451960acac"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
@@ -1650,7 +1669,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
         let pw=""; try{pw=localStorage.getItem("cantoral-pw")||""}catch(x){} if(!pw) return;
         const d=await window.__dec(pw);
         BASE=d.cantos||[]; OVR={}; applyData();
-        SETS=d.esquemas||[]; renderSets(); if(curSet){ const n=SETS.find(x=>x.id===curSet.id); if(n){ curSet=n; if($("sSet").classList.contains("open")) renderSet(); } }
+        window.setShared(d.esquemas||[]);
         NOTAS=d.notas||[]; renderNotas();
         EVENTS=Array.isArray(d.eventos)?d.eventos:[]; renderCal();
         setStatus("Versión del coro · actualizada el "+d.stamp);
