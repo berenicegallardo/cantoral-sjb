@@ -685,7 +685,7 @@ const UNLOCK=new Promise(ok=>{
 });
 </script>
 <script>
-const ORDER=["Entrada","Señor, ten piedad","Gloria","Aleluya","Honor y gloria","Presentación de dones","Santo","Padre nuestro","Cordero de Dios","Comunión","Acción de gracias","Salida","Adoración (eucarísticos)","Adoración (meditación)","Cantos a María","Espíritu Santo","Cuaresma","Villancicos","Otros"];
+const ORDER=["Entrada","Señor, ten piedad","Gloria","Aleluya","Honor y gloria","Presentación de dones","Santo","Padre nuestro","Cordero de Dios","Comunión","Acción de gracias","Salida","Adoración (eucarísticos)","Adoración (meditación)","Oración","Cantos a María","Espíritu Santo","Cuaresma","Villancicos","Otros"];
 const NOTES=["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 const ALIAS={"Db":"C#","D#":"Eb","Gb":"F#","G#":"Ab","A#":"Bb","Cb":"B","Fb":"E","E#":"F","B#":"C"};
 /* ---------- Tiempo litúrgico (calendario romano, México) ---------- */
@@ -742,6 +742,7 @@ const ICON={
   "Espíritu Santo":'<path d="M12 21c-3 0-6-2.5-6-6.5C6 10 9.5 8 10 3c3 2 4 5 3.5 7.5C15 9.5 16 8.5 16.5 7c1.5 2 1.5 4.5 1.5 7.5 0 4-3 6.5-6 6.5z"/>',
   "Villancicos":'<path d="m12 2 1.8 3.8L18 6.4l-3 2.9.7 4.1L12 11.5l-3.7 1.9.7-4.1-3-2.9 4.2-.6z"/><path d="M5 21l7-6 7 6"/>',
   "Adoración (meditación)":'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  "Oración":'<path d="M12 3c-1 2-1.5 4-1.5 7v5l-3 3v3h4.5V10M12 3c1 2 1.5 4 1.5 7v5l3 3v3H12"/>',
   "_":'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'
 };
 const SHORT={"Señor, ten piedad":"Piedad","Padre nuestro":"Padre nuestro","Cordero de Dios":"Cordero","Adoración (eucarísticos)":"Adoración","Adoración (meditación)":"Meditación","Acción de gracias":"Gracias"};
@@ -1657,7 +1658,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="1a451960acac"; let busy=false, last=0, appPending=false;
+{ const APP_ID="9164b1ec98e0"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
