@@ -139,6 +139,8 @@
   .screen .app{padding-bottom:40px}
   .bar{display:flex;align-items:center;gap:10px;padding:18px 2px 14px;position:sticky;top:0;background:var(--bg);z-index:2}
   .bar h1{flex:1;margin:0;font-size:17px;font-weight:700;text-align:center}
+  .undo2{display:flex;gap:6px}
+  .round:disabled{opacity:.35}
   .who{display:flex;align-items:center;gap:12px}
   .who .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
   .who b{display:block;font-size:24px;font-weight:600;line-height:1.2;color:var(--pri);margin-top:8px}
@@ -617,7 +619,10 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div class="bar">
     <button class="round" id="eClose" aria-label="Regresar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
     <h1 id="eHead">Nuevo canto</h1>
-    <span style="width:42px"></span>
+    <div class="undo2">
+      <button class="round" id="eUndo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button class="round" id="eRedo" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)" disabled><svg class="i" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    </div>
   </div>
   <div class="card">
     <label for="eTitle" style="margin-top:0">Título</label><input id="eTitle" autocomplete="off">
@@ -1190,11 +1195,26 @@ function openEditor(id){
   $("eErr").textContent="";
   const ov=s&&OVR[s.id], inBase=s&&BASE.some(b=>b.id===s.id);
   $("eRestore").hidden=!(ov&&inBase); $("eDelete").hidden=!s;
-  edStart=formKey(formNow()); $("eSave").disabled=false;
+  edStart=formKey(formNow()); $("eSave").disabled=false; edHistReset();
   $("sEdit").classList.add("open"); $("sEdit").scrollTop=0;
   (s?$("eText"):$("eTitle")).focus({preventScroll:true});
 }
 function dirty(){ return editing&&formKey(formNow())!==edStart; }
+/* ---------- deshacer / rehacer en el editor ---------- */
+const ED_F=["eTitle","eKey","eCapo","eNotas","eText"];
+let edHist=[], edPos=-1, edT=0;
+function edSnap(){ const a=document.activeElement, o={mom:$("eMom").value, kb:edKeyBase, f:a&&ED_F.includes(a.id)?a.id:null};
+  ED_F.forEach(k=>o[k]=$(k).value); if(o.f){ o.ss=a.selectionStart; o.se=a.selectionEnd; } return o; }
+const edSame=(a,b)=>a&&b&&a.mom===b.mom&&ED_F.every(k=>a[k]===b[k]);
+function edBtns(){ $("eUndo").disabled=edPos<=0; $("eRedo").disabled=edPos>=edHist.length-1; }
+function edHistReset(){ clearTimeout(edT); edHist=[edSnap()]; edPos=0; edBtns(); }
+function edCommit(){ clearTimeout(edT); if(!editing||edPos<0) return; const n=edSnap(); if(edSame(n,edHist[edPos])){ edHist[edPos].f=n.f; edHist[edPos].ss=n.ss; edHist[edPos].se=n.se; return; }
+  edHist=edHist.slice(0,edPos+1); edHist.push(n); if(edHist.length>200) edHist.shift(); edPos=edHist.length-1; edBtns(); }
+function edApply(o,ref){ ED_F.forEach(k=>$(k).value=o[k]); setEMom(o.mom); edKeyBase=o.kb; $("eKeyAsk").hidden=true;
+  const f=(ref&&ref.f)||o.f; if(f){ const el=$(f); el.focus({preventScroll:false}); const ss=(ref&&ref.f===f?ref.ss:o.ss), se=(ref&&ref.f===f?ref.se:o.se); if(ss!=null){ try{ el.setSelectionRange(Math.min(ss,el.value.length),Math.min(se,el.value.length)); }catch(e){} } }
+  edBtns(); }
+function edUndo(){ edCommit(); if(edPos<=0) return; const from=edHist[edPos]; edPos--; edApply(edHist[edPos], null); say("Deshecho"); }
+function edRedo(){ edCommit(); if(edPos>=edHist.length-1) return; edPos++; edApply(edHist[edPos], null); say("Rehecho"); }
 function backFromEditor(force){
   if(!force&&dirty()){ $("eErr").textContent="Tienes cambios sin guardar: toca Guardar o Cancelar."; return; }
   const id=editing&&editing.id; editing=null; $("sEdit").classList.remove("open");
@@ -1282,7 +1302,7 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return;
   else if($("sEdit").classList.contains("open")) backFromEditor();
   else if($("sSong").classList.contains("open")) closeSong();
   else if($("sSet").classList.contains("open")) $("sSet").classList.remove("open"); });
-$("eMomBtn").onclick=()=>openMomPicker($("eMom").value, setEMom);
+$("eMomBtn").onclick=()=>openMomPicker($("eMom").value, v=>{ setEMom(v); edCommit(); });
 $("mpClose").onclick=()=>$("momPick").classList.remove("open");
 $("mpUse").onclick=()=>pickMom($("mpNew").value);
 $("mpNew").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); pickMom($("mpNew").value); } });
@@ -1342,9 +1362,14 @@ $("cpSong").onclick=async()=>{ if(!cur) return; const cp=SINCAPO?capoOf(cur):0, 
 $("cpClose").onclick=()=>$("cpSheet").classList.remove("open");
 $("cpSheet").addEventListener("click",e=>{ if(e.target.id==="cpSheet") $("cpSheet").classList.remove("open"); });
 $("eKey").addEventListener("change",askKeyChange);
+ED_F.forEach(k=>{ $(k).addEventListener("input",()=>{ clearTimeout(edT); $("eUndo").disabled=false; $("eRedo").disabled=true; edT=setTimeout(edCommit,500); }); $(k).addEventListener("blur",()=>{ if(edT) edCommit(); }); });
+$("eUndo").addEventListener("pointerdown",e=>e.preventDefault()); $("eRedo").addEventListener("pointerdown",e=>e.preventDefault());
+$("eUndo").onclick=edUndo; $("eRedo").onclick=edRedo;
+document.addEventListener("keydown",e=>{ if(!$("sEdit").classList.contains("open")||!(e.ctrlKey||e.metaKey)) return; const k=e.key.toLowerCase();
+  if(k==="z"&&!e.shiftKey){ e.preventDefault(); edUndo(); } else if((k==="z"&&e.shiftKey)||k==="y"){ e.preventDefault(); edRedo(); } });
 $("eKeyYes").onclick=()=>{ const nk=$("eKey").value.trim(), d=keyIdx(nk)-keyIdx(edKeyBase);
   const cho=transposeCho(editorToCho(formNow(),editing.keep), d, nk); $("eText").value=choToEditor(cho).text;
-  edKeyBase=nk; $("eKeyAsk").hidden=true; };
+  edKeyBase=nk; $("eKeyAsk").hidden=true; edCommit(); };
 $("eKeyNo").onclick=()=>{ edKeyBase=$("eKey").value.trim(); $("eKeyAsk").hidden=true; };
 $("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll();
   say(SINCAPO?"Sin capo: acordes en el tono real":"Con capo "+capoOf(cur)+": acordes como están escritos"); };
@@ -1658,7 +1683,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="9164b1ec98e0"; let busy=false, last=0, appPending=false;
+{ const APP_ID="3b57a8ca4d5d"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
