@@ -164,7 +164,9 @@
   .nochords .ch{display:none}
   .nochords .ln.hc .sg{padding-top:0;margin-left:0!important}
   .chorus{font-weight:700;background:var(--soft);border-radius:14px;padding:10px 12px;border-left:4px solid var(--pri2)}
-  .cmt{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+  .cmt{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .whob{display:inline-flex;align-items:center;gap:4px;text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:800;color:#fff;background:var(--pri2);border-radius:999px;padding:2px 9px 2px 7px}
+  .whob svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .src{font-size:11.5px;color:var(--muted);margin-top:14px;text-align:center}
 
   .ed label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:12px 0 6px}
@@ -768,6 +770,8 @@ const momOrder=m=>{const i=ORDER.indexOf(m);return i<0?99:i};
 const tint=m=>TINT[(Math.max(0,momOrder(m))+(momOrder(m)===99?5:0))%TINT.length];
 const initial=t=>(norm(t).replace(/[^a-z]/g,"")[0]||"♪").toUpperCase();
 
+/* "Verso 1 @Ana" -> etiqueta "Verso 1", canta "Ana" */
+function splitWho(v){ const m=String(v||"").match(/^(.*?)\s*@\s*(.+)$/); return m?{lab:m[1].trim(),who:m[2].replace(/\s*@\s*/g,", ").trim()}:{lab:String(v||"").trim(),who:""}; }
 function parse(cho){
   const meta={}, lines=[]; let chorus=false;
   for(const raw of cho.split(/\r?\n/)){
@@ -775,7 +779,7 @@ function parse(cho){
     if(m){const k=m[1].toLowerCase(),v=(m[2]||"").trim();
       if(k==="start_of_chorus"||k==="soc")chorus=true;
       else if(k==="end_of_chorus"||k==="eoc")chorus=false;
-      else if(k==="comment"||k==="c")lines.push({t:"cmt",v,chorus});
+      else if(k==="comment"||k==="c"){ const w=splitWho(v); lines.push({t:"cmt",v:w.lab,who:w.who,chorus}); }
       else if(k==="nota")(meta.notas||=[]).push(v);
       else meta[k]=v; continue;}
     lines.push(raw.trim()===""?{t:"blank"}:{t:"ln",v:raw,chorus});
@@ -888,7 +892,7 @@ function renderSong(){
   for(const l of s.lines){
     if(l.t==="blank"){flush();continue}
     const c=!!l.chorus; if(stz.length&&c!==isCh)flush(); isCh=c;
-    stz.push(l.t==="cmt"?`<div class="cmt">${esc(l.v)}</div>`:lineHTML(l.v));
+    stz.push(l.t==="cmt"?`<div class="cmt">${esc(l.v)}${l.who?`<span class="whob"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>${esc(l.who)}</span>`:""}</div>`:lineHTML(l.v));
   }
   flush();
   $("vSong").innerHTML=html; $("vSong").classList.toggle("nochords",!showCh); fitChords($("vSong"));
@@ -1099,7 +1103,8 @@ const NOISE=/^(\||-|–|x\d+|\(x?\d+\)|\/|\.+|%)$/i;
 const REP=/^(\(\s*x?\d+\s*\)|x\d+)$/i;
 const repsOf=t=>(t.match(/\S+/g)||[]).filter(x=>REP.test(x));
 const isChordLine=t=>{const k=t.trim().split(/\s+/).filter(x=>x&&!NOISE.test(x));return k.length>0&&k.every(x=>CHORD.test(x))};
-const isLabel=t=>/^\s*[^\[\]{}:]{1,30}:\s*$/.test(t)&&!isChordLine(t.replace(/:\s*$/,""));
+const isLabel=t=>/^\s*[^\[\]{}:@]{1,30}:\s*(@[^:]*)?$/.test(t)&&!isChordLine(t.replace(/:.*$/,""));
+const isWho=t=>/^\s*@\s*\S/.test(t);
 const CHORUS=/^(coro|chorus|estribillo)$/i;
 
 function choToEditor(cho){
@@ -1109,7 +1114,7 @@ function choToEditor(cho){
     if(m){const k=m[1].toLowerCase(),v=(m[2]||"").trim();
       if(k==="start_of_chorus"||k==="soc"){ if(!lastLabel) out.push("Coro:"); inCh=true; needEnd=false; lastLabel=false; }
       else if(k==="end_of_chorus"||k==="eoc"){ inCh=false; needEnd=true; }
-      else if(k==="comment"||k==="c"){ out.push(v+":"); lastLabel=true; needEnd=false; }
+      else if(k==="comment"||k==="c"){ const w=splitWho(v); out.push(w.lab?w.lab+":"+(w.who?" @"+w.who:""):"@"+w.who); lastLabel=!!w.lab; needEnd=false; }
       else if(k==="nota") meta.notas.push(v);
       else meta[k]=v;
       continue;}
@@ -1153,11 +1158,12 @@ function editorToCho(f, keep){
   for(let i=0;i<L.length;i++){
     const t=L[i];
     if(t.trim()===""){ if(out.length&&out[out.length-1]!=="") out.push(""); continue; }
+    if(isWho(t)){ out.push(`{comment: @${t.trim().replace(/^@\s*/,"").replace(/:\s*$/,"")}}`); continue; }
     if(isLabel(t)){
-      const lab=t.trim().replace(/:$/,"").trim();
+      const mm=t.trim().match(/^([^:]*):\s*(@.*)?$/), lab=mm[1].trim(), who=(mm[2]||"").replace(/^@\s*/,"").trim();
       if(inCh){ out.push("{end_of_chorus}"); inCh=false; }
-      if(lab.toLowerCase()==="estrofa") continue;
-      out.push(`{comment: ${lab}}`);
+      if(lab.toLowerCase()==="estrofa"&&!who) continue;
+      out.push(`{comment: ${lab}${who?" @"+who:""}}`);
       if(CHORUS.test(lab)){ out.push("{start_of_chorus}"); inCh=true; }
       continue;
     }
@@ -1362,6 +1368,7 @@ function chordProOf(song,k,sinCapo){
       if(dname==="key"){ out.push(`{key: ${tp(v)}}`); continue; }
       if(dname==="capo"){ if(!sinCapo) out.push(`{capo: ${v}}`); continue; }
       if(dname==="title") { out.push(`{title: ${v}}`); continue; }
+      if(dname==="comment"||dname==="c"){ const w=splitWho(v); out.push(`{comment: ${w.lab&&w.who?w.lab+" ("+w.who+")":w.lab||w.who}}`); continue; }
       out.push(raw.trim()); continue; }
     out.push(raw.replace(/\[([^\]]*)\]/g,(x,c)=>"["+tp(c)+"]"));
   }
@@ -1434,6 +1441,10 @@ function songBlocks(P,s,k,momento,showMom,ent){
   const textItem=(txt,st,sz,col,sb=0)=>{ sz*=PS; sb*=PS; const lead=sz*1.3, rows=[]; let curr="";
     for(const w of String(txt).split(/\s+/).filter(Boolean)){ const t=(curr+" "+w).trim(); if(W(t,st,sz)>cw&&curr){rows.push(curr);curr=w}else curr=t; } rows.push(curr);
     return {h:sb+lead*rows.length, draw:(x,y)=>{doc.setFont(...fam(st));doc.setFontSize(sz);doc.setTextColor(...col); rows.forEach((r,i)=>doc.text(r,x,y+sb+lead*(i+1)-lead*0.25));}}; };
+  const whoItem=(lab,who)=>{ const sz=11*PS, lead=sz*1.3;
+    return {h:lead, draw:(x,y)=>{ let cx=x; const yy=y+lead*0.75;
+      if(lab){ doc.setFont(F,"italic");doc.setFontSize(sz);doc.setTextColor(...PDFC.gray); const t=lab+": "; doc.text(t,cx,yy); cx+=doc.getTextWidth(t); }
+      doc.setFont(F,"bold");doc.setFontSize(sz);doc.setTextColor(...PDFC.pri2); doc.text(who,cx,yy); }}; };
   const chordItem=(src,bold)=>{ const st=bold?"bold":"normal"; let [text,ch]=splitCh(src); ch=ch.map(([i,c])=>[i,tr(c,k)]);
     const rows=[];
     while(true){ if(W(text,st,(LYR*PS))<=cw||!text.trim().includes(" ")){rows.push([text,ch]);break;}
@@ -1458,7 +1469,7 @@ function songBlocks(P,s,k,momento,showMom,ent){
   const stanzas=[]; let st=[];
   for(const l of s.lines){
     if(l.t==="blank"){ if(st.length){stanzas.push(st);st=[];} }
-    else if(l.t==="cmt") st.push(textItem(l.v+":","italic",11,PDFC.gray));
+    else if(l.t==="cmt") st.push(l.who?whoItem(l.v,l.who):textItem(l.v+":","italic",11,PDFC.gray));
     else st.push(chordItem(l.v,l.chorus));
   }
   if(st.length) stanzas.push(st);
@@ -1722,7 +1733,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="6612d076840c"; let busy=false, last=0, appPending=false;
+{ const APP_ID="ab4aa54ca889"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
