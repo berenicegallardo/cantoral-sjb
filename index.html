@@ -202,6 +202,10 @@
   .sitem .tx em{display:block;font-size:12px;color:var(--muted);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sitem.miss b{color:var(--warn)}
   .erow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .erow.secrow{background:var(--mint);border-radius:14px;padding:8px 8px;margin:10px 0 2px;border-bottom:none}
+  .secin{flex:1;min-width:0;border:1px solid var(--mint2);border-radius:10px;padding:8px 10px;font-weight:800;font-size:14px;color:var(--pri);background:var(--card)}
+  .ssec{display:flex;align-items:center;gap:8px;margin:16px 2px 4px;padding:8px 12px;border-radius:12px;background:var(--mint);color:var(--pri);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+  .ssec:first-child{margin-top:4px}
   .erow:last-child{border-bottom:none}
   .erow .mv{display:flex;flex-direction:column;gap:2px}
   .mini{width:30px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--pri);padding:0}
@@ -490,7 +494,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div class="card" style="margin-top:12px">
     <div style="display:flex;justify-content:space-between;align-items:center"><label style="margin:0">Cantos del esquema</label><span class="muted" id="seCount" style="font-size:12.5px"></span></div>
     <div id="seItems"></div>
-    <button class="pill m" id="seAdd" style="width:100%;justify-content:center;margin-top:12px"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Agregar cantos</button>
+    <div class="row2" style="display:flex;gap:8px;margin-top:12px"><button class="pill m" id="seAdd" style="flex:1;justify-content:center"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Agregar cantos</button><button class="pill o" id="seAddSec" style="flex:1;justify-content:center"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Agregar sección</button></div>
   </div>
   <div class="err" id="seErr"></div>
   <div class="acts">
@@ -912,8 +916,9 @@ function openSong(id, fromSet){
   $("vSrc").textContent=cur.edited?(cur.isNew?"Canto agregado por ti":"Editado por ti"+(cur.when?" el "+fmtDate(cur.when):"")):(cur.meta.fuente?`Fuente: ${cur.meta.fuente}`:"");
   const can=!!(DB&&canWrite); $("editBtn").hidden=!can; $("editSpacer").hidden=can;
   if(setPos>=0&&curSet){ const it=curSet.items[setPos]||{}; $("vMom").textContent=it.momento||cur.meta.momento||"";
-    $("setNavWrap").hidden=false; $("sName").textContent=curSet.nombre; $("sPos").textContent=`${setPos+1} de ${curSet.items.length}`;
-    $("sPrev").disabled=setPos<=0; $("sNext").disabled=setPos>=curSet.items.length-1;
+    const its=curSet.items, num=its.slice(0,setPos+1).filter(x=>!isSec(x)).length; let sec=""; for(let q=setPos;q>=0;q--) if(isSec(its[q])){ sec=its[q].sec; break; }
+    $("setNavWrap").hidden=false; $("sName").textContent=curSet.nombre+(sec?" · "+sec:""); $("sPos").textContent=`${num} de ${songCount(its)}`;
+    $("sPrev").disabled=songIdx(its,-1,setPos)<0; $("sNext").disabled=songIdx(its,1,setPos)<0;
   } else $("setNavWrap").hidden=true;
   renderSong();
   $("sSong").classList.add("open"); $("sSong").scrollTop=0;
@@ -949,7 +954,7 @@ function fmtSetDate(s,long){
 function setCard(s){
   const past=s.fecha&&s.fecha<TODAY();
   const cal=s.fecha?(()=>{const [y,m,d]=s.fecha.split("-").map(Number);return `<span class="cal"><b>${d}</b><span>${MESES[m-1]}</span></span>`})():`<span class="cal none"><b>—</b><span>fecha</span></span>`;
-  const n=(s.items||[]).length;
+  const n=songCount(s.items);
   return `<button class="setc${past?" past":""}" data-set="${esc(s.id)}">${cal}<span class="tx"><b>${esc(s.nombre||"Sin nombre")}</b><span><span class="tchip">${esc(s.tipo||"Misa")}</span>${s.mine?`<span class="tchip mine">Mío</span>`:""}${n} canto${n===1?"":"s"}${s.hora?" · "+esc(fmtSetDate({fecha:"2000-01-01",hora:s.hora}).split(" · ")[1]):""}</span></span><svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`;
 }
 function sortedSets(){
@@ -971,7 +976,10 @@ function renderSets(){
   const next=[...up,...nod].slice(0,2);
   $("homeSetsHead").hidden=!next.length; $("homeSets").innerHTML=next.map(setCard).join("");
 }
-function itemSong(it){ return SONGS.find(s=>s.id===it.id); }
+function itemSong(it){ return isSec(it)?null:SONGS.find(s=>s.id===it.id); }
+const isSec=it=>!!it&&typeof it.sec==="string";
+const songCount=items=>(items||[]).filter(it=>!isSec(it)).length;
+const songIdx=(items,dir,from)=>{ for(let i=from+dir;i>=0&&i<items.length;i+=dir) if(!isSec(items[i])) return i; return -1; };
 function openSet(id){
   curSet=SETS.find(s=>s.id===id); if(!curSet) return;
   renderSet(); $("sSet").classList.add("open"); $("sSet").scrollTop=0;
@@ -982,13 +990,13 @@ function renderSet(){
   $("setNotas").hidden=!s.notas; $("setNotas").textContent=s.notas||"";
   const can=!!(DB&&canWrite&&!s.shared); $("setEditBtn").hidden=!can; $("setEditSpacer").hidden=can;
   $("setDelBtn").hidden=!can; $("setDelErr").textContent="";
-  const items=s.items||[]; $("setPlay").hidden=!items.length;
-  $("setItems").innerHTML=items.length?items.map((it,i)=>{const so=itemSong(it);
+  const items=s.items||[]; $("setPlay").hidden=!songCount(items); let nn=0;
+  $("setItems").innerHTML=items.length?items.map((it,i)=>{ if(isSec(it)) return `<div class="ssec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M4 12h10M4 18h7"/></svg>${esc(it.sec||"Sección")}</div>`; nn++; const so=itemSong(it);
     const k=so&&so.meta.key?tr(so.meta.key,(it.semis||0)+(SINCAPO?capoOf(so):0)):"";
-    return `<button class="sitem${so?"":" miss"}" data-pos="${i}"><span class="num">${i+1}</span><span class="tx"><small>${esc(it.momento||(so&&so.meta.momento)||"")}</small><b>${esc(so?so.meta.title:"Canto que ya no está en el cantoral")}</b>${so?`<em>${esc(so.first)}</em>`:""}</span>${k?`<span class="kb" style="width:38px;height:38px">${esc(k)}</span>`:""}</button>`}).join("")
+    return `<button class="sitem${so?"":" miss"}" data-pos="${i}"><span class="num">${nn}</span><span class="tx"><small>${esc(it.momento||(so&&so.meta.momento)||"")}</small><b>${esc(so?so.meta.title:"Canto que ya no está en el cantoral")}</b>${so?`<em>${esc(so.first)}</em>`:""}</span>${k?`<span class="kb" style="width:38px;height:38px">${esc(k)}</span>`:""}</button>`}).join("")
     :`<div class="empty">Este esquema todavía no tiene cantos.</div>`;
 }
-function playAt(i){ if(!curSet) return; const it=curSet.items[i]; if(!it) return; const so=itemSong(it); setPos=i; $("sSet").classList.remove("open");
+function playAt(i){ if(!curSet) return; const it=curSet.items[i]; if(!it||isSec(it)) return; const so=itemSong(it); setPos=i; $("sSet").classList.remove("open");
   if(so) openSong(so.id,true); else { setPos=-1; openSet(curSet.id); } }
 
 function openSetEditor(id, dup){
@@ -1005,9 +1013,11 @@ function openSetEditor(id, dup){
 const setEdKey=()=>JSON.stringify([$("seName").value,$("seDate").value,$("seTime").value,$("seNotas").value,setEd&&setEd.tipo,setEd&&setEd.items]);
 function renderSetEd(){
   $("seTipo").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===setEd.tipo));
-  const its=setEd.items; $("seCount").textContent=its.length?`${its.length} canto${its.length>1?"s":""}`:"";
+  const its=setEd.items, nc=songCount(its); $("seCount").textContent=nc?`${nc} canto${nc>1?"s":""}`:"";
   const up='<svg class="i" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>', dn='<svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
-  $("seItems").innerHTML=its.length?its.map((it,i)=>{const so=itemSong(it); const k=so&&so.meta.key?tr(so.meta.key,it.semis||0):((it.semis||0)?((it.semis>0?"+":"")+it.semis/2):"—");
+  $("seItems").innerHTML=its.length?its.map((it,i)=>{ if(isSec(it)) return `<div class="erow secrow" data-i="${i}"><div class="mv"><button class="mini" data-act="up" ${i===0?"disabled":""} aria-label="Subir">${up}</button><button class="mini" data-act="down" ${i===its.length-1?"disabled":""} aria-label="Bajar">${dn}</button></div>
+      <input class="secin" value="${esc(it.sec)}" placeholder="Nombre de la sección" aria-label="Nombre de la sección" autocomplete="off">
+      <button class="mini rm" data-act="rm" aria-label="Quitar sección"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>`; const so=itemSong(it); const k=so&&so.meta.key?tr(so.meta.key,it.semis||0):((it.semis||0)?((it.semis>0?"+":"")+it.semis/2):"—");
     return `<div class="erow" data-i="${i}"><div class="mv"><button class="mini" data-act="up" ${i===0?"disabled":""} aria-label="Subir">${up}</button><button class="mini" data-act="down" ${i===its.length-1?"disabled":""} aria-label="Bajar">${dn}</button></div>
       <div class="tx"><button type="button" class="momi" data-act="mom" aria-label="Cambiar momento">${esc(it.momento||"Elegir momento")} ▾</button><b>${esc(so?so.meta.title:"Canto no encontrado")}</b></div>
       <div class="trs"><button class="mini" data-act="tdn" aria-label="Bajar medio tono">−</button><span>${esc(k)}</span><button class="mini" data-act="tup" aria-label="Subir medio tono">+</button></div>
@@ -1024,7 +1034,7 @@ async function saveSetEditor(){
   const nombre=$("seName").value.trim();
   if(!nombre){ $("seErr").textContent="Ponle un nombre al esquema."; return; }
   const data={nombre, tipo:setEd.tipo, fecha:$("seDate").value||"", hora:$("seTime").value||"", notas:$("seNotas").value.trim(),
-    items:setEd.items.map(it=>({id:it.id, momento:(it.momento||"").trim(), semis:it.semis||0})), editado:new Date().toISOString()};
+    items:setEd.items.map(it=>isSec(it)?{sec:(it.sec||"").trim()||"Sección"}:({id:it.id, momento:(it.momento||"").trim(), semis:it.semis||0})), editado:new Date().toISOString()};
   $("seSave").disabled=true; $("seErr").textContent="Guardando…";
   try{
     const ref=setEd.id?DB.collection("esquemas").doc(setEd.id):DB.collection("esquemas").doc();
@@ -1308,7 +1318,7 @@ $("mpUse").onclick=()=>pickMom($("mpNew").value);
 $("mpNew").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); pickMom($("mpNew").value); } });
 $("setBack").onclick=()=>{ $("sSet").classList.remove("open"); curSet=null; };
 $("setEditBtn").onclick=()=>curSet&&openSetEditor(curSet.id);
-$("setPlay").onclick=()=>playAt(0);
+$("setPlay").onclick=()=>{ if(curSet) playAt(songIdx(curSet.items,1,-1)); };
 $("setNew").onclick=()=>openSetEditor(null);
 $("seClose").onclick=()=>closeSetEditor();
 $("seCancel").onclick=()=>closeSetEditor(true);
@@ -1325,11 +1335,13 @@ $("setSheet").addEventListener("click",e=>{ if(e.target.id==="setSheet") $("setS
   markNota(); renderAll(); if(cur&&$("sSong").classList.contains("open")) renderSong(); }); $("setDelBtn").onclick=deleteSetFromView;
 $("seDup").onclick=()=>{ const id=setEd&&setEd.id; if(id){ setEd=null; openSetEditor(id,true); } };
 $("seAdd").onclick=openPicker;
+$("seAddSec").onclick=()=>{ setEd.items.push({sec:""}); renderSetEd(); const ins=$("seItems").querySelectorAll(".secin"); const el=ins[ins.length-1]; if(el){ el.focus(); el.scrollIntoView({block:"center",behavior:"smooth"}); } };
+$("seItems").addEventListener("input",e=>{ const inp=e.target.closest(".secin"); if(!inp||!setEd) return; const i=+inp.closest(".erow").dataset.i; if(isSec(setEd.items[i])) setEd.items[i].sec=inp.value; });
 $("pkClose").onclick=()=>$("sPick").classList.remove("open");
 $("pkOk").onclick=confirmPick;
 $("pkQ").addEventListener("input",renderPicker);
-$("sPrev").onclick=()=>{ if(setPos>0){ playAt(setPos-1); } };
-$("sNext").onclick=()=>{ if(curSet&&setPos<curSet.items.length-1){ playAt(setPos+1); } };
+$("sPrev").onclick=()=>{ if(curSet){ const j=songIdx(curSet.items,-1,setPos); if(j>=0) playAt(j); } };
+$("sNext").onclick=()=>{ if(curSet){ const j=songIdx(curSet.items,1,setPos); if(j>=0) playAt(j); } };
 $("saveTone").onclick=saveToneToSet;
 $("optSet").onclick=()=>{ $("plusMenu").classList.remove("open"); openSetEditor(null); };
 $("optSong").onclick=()=>{ $("plusMenu").classList.remove("open"); openEditor(null); };
@@ -1458,7 +1470,8 @@ async function buildPdf(entries, header){
   const PW=612,PH=792,M=36,G=26; P.cw=(PW-2*M-G)/2;
   const topFirst=header?58:0, bottom=PH-M;
   let page=1, col=0, y=M+topFirst;
-  const colTop=()=>M+(page===1?topFirst:0), colH=()=>bottom-colTop();
+  const extra={}; /* espacio que ocupa el título de una sección arriba de la hoja */
+  const colTop=()=>M+(page===1?topFirst:0)+(extra[page]||0), colH=()=>bottom-colTop();
   const footer=()=>{doc.setFont(F,"normal");doc.setFontSize(9);doc.setTextColor(...PDFC.gray);doc.text(String(page),PW-M,PH-18,{align:"right"});};
   if(header){ doc.setFont(F,"bold");doc.setFontSize(16);doc.setTextColor(...PDFC.pri);doc.text(header.title,M,M+14,{maxWidth:PW-2*M});
     if(header.sub){doc.setFont(F,"normal");doc.setFontSize(11.5);doc.setTextColor(...PDFC.gray);doc.text(header.sub,M,M+32,{maxWidth:PW-2*M});}
@@ -1469,7 +1482,7 @@ async function buildPdf(entries, header){
     if(y+h>bottom&&y>colTop()) next();
     for(const it of items){ if(y+it.h>bottom&&y>colTop()) next(); it.draw(M+col*(P.cw+G),y); y+=it.h; } };
   /* simula dónde quedaría el canto: cuántas hojas nuevas necesitaría */
-  const simPages=(groups,c0,y0,pg)=>{ let c=c0, yy=y0, add=0; const top=()=>M+((pg+add)===1?topFirst:0);
+  const simPages=(groups,c0,y0,pg,t0)=>{ let c=c0, yy=y0, add=0; const top=()=>add===0&&t0!=null?t0:M+((pg+add)===1?topFirst:0);
     const nx=()=>{ if(c===0) c=1; else { add++; c=0; } yy=top(); };
     for(const items of groups){ const h=items.reduce((a,b)=>a+b.h,0);
       if(yy+h>bottom&&yy>top()) nx();
@@ -1477,6 +1490,14 @@ async function buildPdf(entries, header){
     return add; };
   let prev=null;
   for(const e of entries){
+    if(e.sec){ /* sección: empieza en hoja nueva, con su título a lo ancho */
+      const fresh=col===0&&y<=colTop()+0.5;
+      if(!fresh){ doc.addPage(); page++; col=0; footer(); y=colTop(); }
+      const sy=y+(page===1&&topFirst?4:0);
+      doc.setFont(F,"bold");doc.setFontSize(14.5);doc.setTextColor(...PDFC.pri);doc.text(String(e.sec).toUpperCase(),M,sy+14,{maxWidth:PW-2*M});
+      doc.setDrawColor(...PDFC.pri2);doc.setLineWidth(0.8);doc.line(M,sy+22,PW-M,sy+22);
+      extra[page]=(extra[page]||0)+(sy+34-y); y=colTop(); prev=null; continue;
+    }
     const mom=e.momento||e.song.meta.momento||"";
     const showM=mom!==prev; PS=1; let blocks=songBlocks(P,e.song,e.semis||0,mom,showM,e); prev=mom;
     let tot=blocks.flat().reduce((a,b)=>a+b.h,0);
@@ -1487,7 +1508,7 @@ async function buildPdf(entries, header){
         groups=tot<=(bottom-M)*0.97?[blocks.flat()]:blocks; if(simPages(groups,0,M,2)===0) break; }
     }
     /* cada canto completo en una sola hoja: si no cabe en lo que queda, empieza en hoja nueva */
-    if(simPages(groups,col,y,page)>0){
+    if(simPages(groups,col,y,page,colTop())>0){
       const fresh=col===0&&y<=colTop()+0.5;
       if(!fresh){ doc.addPage(); page++; col=0; footer(); y=colTop(); }
     }
@@ -1506,8 +1527,8 @@ async function savePdf(btn, make, name){
 }
 $("dlSong").onclick=()=>{ if(!cur) return; const s=cur, k=semis; savePdf($("dlSong"),()=>buildPdf([pdfEntry(s,k)],null), s.meta.title+(k?` (${k>0?"+":""}${k/2} tono)`:"")); };
 $("dlSet").onclick=()=>{ if(!curSet) return; const s=curSet;
-  const entries=(s.items||[]).map(it=>{ const so=itemSong(it); return so?pdfEntry(so,it.semis||0,it.momento):null; }).filter(Boolean);
-  if(!entries.length){ $("dlSet").textContent="Este esquema no tiene cantos"; setTimeout(()=>$("dlSet").textContent="Descargar esquema en PDF",2200); return; }
+  const entries=(s.items||[]).map(it=>{ if(isSec(it)) return {sec:it.sec||"Sección"}; const so=itemSong(it); return so?pdfEntry(so,it.semis||0,it.momento):null; }).filter(Boolean);
+  if(!entries.some(e=>!e.sec)){ $("dlSet").textContent="Este esquema no tiene cantos"; setTimeout(()=>$("dlSet").textContent="Descargar esquema en PDF",2200); return; }
   const sub=[s.fecha?fmtSetDate(s,true):"", s.notas||""].filter(Boolean).join(" · ");
   savePdf($("dlSet"),()=>buildPdf(entries,{title:s.nombre||"Esquema",sub}), "Esquema – "+(s.nombre||"sin nombre")); };
 DL={save:async({filename,data})=>{ const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));
@@ -1701,7 +1722,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="b47767744140"; let busy=false, last=0, appPending=false;
+{ const APP_ID="6612d076840c"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
