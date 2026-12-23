@@ -1412,27 +1412,27 @@ function makeDoc(fonts){
 }
 /* Paleta de la app: --pri #1f5c4f, --pri2 #2c7a66, --mint #e1f0ea, --mint2 #cfe6dd, --ink #18211e, --muted #8a9591 */
 const PDFC={pri:[31,92,79],pri2:[44,122,102],gray:[107,115,120],black:[0,0,0]};
-const LYR=12,CHD=11.5,LYR_H=14.5,CHD_H=13,GAP_ST=9;
+const LYR=12,CHD=11.5,LYR_H=14.5,CHD_H=13,GAP_ST=9; let PS=1; /* escala del canto en el PDF */
 function splitCh(s){ let text="",ch=[]; for(const p of s.split(/(\[[^\]]+\])/)){ if(/^\[[^\]]+\]$/.test(p)) ch.push([text.length,p.slice(1,-1)]); else text+=p; } return [text,ch]; }
 /* Convierte un canto en estrofas de renglones medidos {h, draw(x,y)} */
 function songBlocks(P,s,k,momento,showMom,ent){
   const {doc,F,S}=P, cw=P.cw;
   const fam=st=>st==="serif"?S:[F,st];
   const W=(t,st,sz)=>{doc.setFont(...fam(st));doc.setFontSize(sz);return doc.getTextWidth(t)};
-  const textItem=(txt,st,sz,col,sb=0)=>{ const lead=sz*1.3, rows=[]; let curr="";
+  const textItem=(txt,st,sz,col,sb=0)=>{ sz*=PS; sb*=PS; const lead=sz*1.3, rows=[]; let curr="";
     for(const w of String(txt).split(/\s+/).filter(Boolean)){ const t=(curr+" "+w).trim(); if(W(t,st,sz)>cw&&curr){rows.push(curr);curr=w}else curr=t; } rows.push(curr);
     return {h:sb+lead*rows.length, draw:(x,y)=>{doc.setFont(...fam(st));doc.setFontSize(sz);doc.setTextColor(...col); rows.forEach((r,i)=>doc.text(r,x,y+sb+lead*(i+1)-lead*0.25));}}; };
   const chordItem=(src,bold)=>{ const st=bold?"bold":"normal"; let [text,ch]=splitCh(src); ch=ch.map(([i,c])=>[i,tr(c,k)]);
     const rows=[];
-    while(true){ if(W(text,st,LYR)<=cw||!text.trim().includes(" ")){rows.push([text,ch]);break;}
-      let cut=text.length; while(cut>0&&W(text.slice(0,cut),st,LYR)>cw) cut--;
+    while(true){ if(W(text,st,(LYR*PS))<=cw||!text.trim().includes(" ")){rows.push([text,ch]);break;}
+      let cut=text.length; while(cut>0&&W(text.slice(0,cut),st,(LYR*PS))>cw) cut--;
       const sp=text.lastIndexOf(" ",cut); if(sp<=0){rows.push([text,ch]);break;}
       rows.push([text.slice(0,sp),ch.filter(([i])=>i<=sp)]); ch=ch.filter(([i])=>i>sp).map(([i,c])=>[Math.max(i-sp-1,0),c]); text=text.slice(sp+1); }
-    let h=0; for(const [t,c] of rows){ if(c.length) h+=CHD_H; if(t.trim()) h+=LYR_H; }
+    let h=0; for(const [t,c] of rows){ if(c.length) h+=(CHD_H*PS); if(t.trim()) h+=(LYR_H*PS); }
     return {h, draw:(x,y)=>{ for(const [t,c] of rows){
-      if(c.length){ y+=CHD_H; let last=-99; for(const [i,name] of c){ let cx=i<=t.length?W(t.slice(0,i),st,LYR):W(t,st,LYR)+4; cx=Math.max(cx,last+4);
-          doc.setFont(F,st);doc.setFontSize(CHD);doc.setTextColor(0,0,0); doc.text(name,x+cx,y-2); last=cx+doc.getTextWidth(name); } }
-      if(t.trim()){ y+=LYR_H; doc.setFont(F,st);doc.setFontSize(LYR);doc.setTextColor(0,0,0); doc.text(t,x,y-3); } } }}; };
+      if(c.length){ y+=(CHD_H*PS); let last=-99; for(const [i,name] of c){ let cx=i<=t.length?W(t.slice(0,i),st,(LYR*PS)):W(t,st,(LYR*PS))+4; cx=Math.max(cx,last+4);
+          doc.setFont(F,st);doc.setFontSize((CHD*PS));doc.setTextColor(0,0,0); doc.text(name,x+cx,y-2); last=cx+doc.getTextWidth(name); } }
+      if(t.trim()){ y+=(LYR_H*PS); doc.setFont(F,st);doc.setFontSize((LYR*PS));doc.setTextColor(0,0,0); doc.text(t,x,y-3); } } }}; };
   const m=s.meta, head=[];
   if(showMom&&momento) head.push(textItem(momento.toUpperCase(),"bold",13,PDFC.pri2,4));
   if(!norm(m.title||"").startsWith(norm(momento||"")) || !momento) head.push(textItem((m.title||"").toUpperCase(),"bold",12,PDFC.pri,1));
@@ -1442,7 +1442,7 @@ function songBlocks(P,s,k,momento,showMom,ent){
   if(lk) info.push((lk>0?"subido ":"bajado ")+Math.abs(lk)/2+" tono"+(Math.abs(lk)>2?"s":""));
   if(info.length) head.push(textItem(info.join(" · "),"normal",10.5,PDFC.gray));
   if((m.notas||[]).length) head.push(textItem(m.notas.join(" · "),"italic",10,PDFC.gray));
-  head.push({h:6,draw:()=>{}});
+  head.push({h:6*PS,draw:()=>{}});
   const stanzas=[]; let st=[];
   for(const l of s.lines){
     if(l.t==="blank"){ if(st.length){stanzas.push(st);st=[];} }
@@ -1451,7 +1451,7 @@ function songBlocks(P,s,k,momento,showMom,ent){
   }
   if(st.length) stanzas.push(st);
   if(!stanzas.length) stanzas.push([]);
-  return stanzas.map((s2,n)=>[...(n===0?head:[]),...s2,{h:GAP_ST,draw:()=>{}}]);
+  return stanzas.map((s2,n)=>[...(n===0?head:[]),...s2,{h:(GAP_ST*PS),draw:()=>{}}]);
 }
 async function buildPdf(entries, header){
   const fonts=await loadPdfLib(); const P=makeDoc(fonts); const {doc,F,S}=P;
@@ -1468,13 +1468,31 @@ async function buildPdf(entries, header){
   const place=items=>{ const h=items.reduce((a,b)=>a+b.h,0);
     if(y+h>bottom&&y>colTop()) next();
     for(const it of items){ if(y+it.h>bottom&&y>colTop()) next(); it.draw(M+col*(P.cw+G),y); y+=it.h; } };
+  /* simula dónde quedaría el canto: cuántas hojas nuevas necesitaría */
+  const simPages=(groups,c0,y0,pg)=>{ let c=c0, yy=y0, add=0; const top=()=>M+((pg+add)===1?topFirst:0);
+    const nx=()=>{ if(c===0) c=1; else { add++; c=0; } yy=top(); };
+    for(const items of groups){ const h=items.reduce((a,b)=>a+b.h,0);
+      if(yy+h>bottom&&yy>top()) nx();
+      for(const it of items){ if(yy+it.h>bottom&&yy>top()) nx(); yy+=it.h; } }
+    return add; };
   let prev=null;
   for(const e of entries){
     const mom=e.momento||e.song.meta.momento||"";
-    const blocks=songBlocks(P,e.song,e.semis||0,mom,mom!==prev,e); prev=mom;
-    const tot=blocks.flat().reduce((a,b)=>a+b.h,0);
-    if(tot<=colH()*0.97) place(blocks.flat()); else for(const b of blocks) place(b);
-    y+=12;
+    const showM=mom!==prev; PS=1; let blocks=songBlocks(P,e.song,e.semis||0,mom,showM,e); prev=mom;
+    let tot=blocks.flat().reduce((a,b)=>a+b.h,0);
+    let groups=tot<=colH()*0.97?[blocks.flat()]:blocks;
+    /* si el canto no cabe ni en una hoja completa, se achica un poco la letra hasta que quepa */
+    if(simPages(groups,0,M,2)>0){
+      for(let sc=0.95;sc>=0.7;sc-=0.05){ PS=sc; blocks=songBlocks(P,e.song,e.semis||0,mom,showM,e); tot=blocks.flat().reduce((a,b)=>a+b.h,0);
+        groups=tot<=(bottom-M)*0.97?[blocks.flat()]:blocks; if(simPages(groups,0,M,2)===0) break; }
+    }
+    /* cada canto completo en una sola hoja: si no cabe en lo que queda, empieza en hoja nueva */
+    if(simPages(groups,col,y,page)>0){
+      const fresh=col===0&&y<=colTop()+0.5;
+      if(!fresh){ doc.addPage(); page++; col=0; footer(); y=colTop(); }
+    }
+    for(const g of groups) place(g);
+    PS=1; y+=12;
   }
   return doc.output("arraybuffer");
 }
@@ -1683,7 +1701,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="3b57a8ca4d5d"; let busy=false, last=0, appPending=false;
+{ const APP_ID="b47767744140"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
