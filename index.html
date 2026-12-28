@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Cantoral SJB">
 <title>Cantoral – Coro San Juan Bosco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
   :root{
     --page:#e8eeec; --bg:#f6f8f7; --card:#fff; --ink:#18211e; --muted:#8a9591; --line:#edf1ef;
@@ -678,8 +678,10 @@ html.locked .app,html.locked .nav{visibility:hidden}
 <script>
 const UNLOCK=new Promise(ok=>{
   const un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
-  async function dec(pw){
-    const r=await fetch("data.enc",{cache:"no-cache"}); if(!r.ok) throw new Error("red");
+  async function dec(pw,fresh){
+    const ac=new AbortController(), to=setTimeout(()=>ac.abort(),12000);
+    let r; try{ r=await fetch(fresh?"data.enc?fresh="+Date.now():"data.enc",{signal:ac.signal}); } finally{ clearTimeout(to); }
+    if(!r.ok) throw new Error("red");
     const e=await r.json();
     const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
     const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:un(e.salt),iterations:e.iter,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["decrypt"]);
@@ -1741,17 +1743,18 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="900f781f93ab"; let busy=false, last=0, appPending=false;
+{ const APP_ID="e00e2cc817e9"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
     try{
       if(appPending&&atHome()){ location.reload(); return; }
-      const r=await fetch("version.json?t="+Date.now(),{cache:"no-store"}); if(!r.ok) return; const v=await r.json();
+      const ac=new AbortController(); setTimeout(()=>ac.abort(),8000);
+      const r=await fetch("version.json?t="+Date.now(),{cache:"no-store",signal:ac.signal}); if(!r.ok) return; const v=await r.json();
       if(v.app&&v.app!==APP_ID){ if(atHome()){ location.reload(); return; } appPending=true; }
       if(v.data&&v.data!==window.DATA_ID){
         let pw=""; try{pw=localStorage.getItem("cantoral-pw")||""}catch(x){} if(!pw) return;
-        const d=await window.__dec(pw);
+        const d=await window.__dec(pw,true);
         BASE=d.cantos||[]; OVR={}; applyData();
         window.setShared(d.esquemas||[]);
         NOTAS=d.notas||[]; renderNotas();
