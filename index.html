@@ -253,6 +253,12 @@
   .savetone{margin-top:10px}
   .sheet-bg{position:fixed;inset:0;background:rgba(16,30,26,.35);z-index:20;display:none;align-items:flex-end;justify-content:center}
   .sheet-bg.open{display:flex}
+  .copt.on{outline:2px solid var(--pri);outline-offset:-2px}
+  .copt.on .kb{background:var(--pri);color:#fff}
+  .copt .coro{font-style:normal;font-weight:700;font-size:12px;color:var(--pri2);margin-left:6px;white-space:nowrap}
+  #capoList{max-height:56vh;overflow:auto}
+  .capomine{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto 2px;padding:8px 12px;border-radius:14px;background:var(--mint);color:var(--pri);font-size:13px;font-weight:600;max-width:420px}
+  .capomine .pill{padding:6px 12px;font-size:12.5px}
   .asheet{max-height:92vh;overflow:auto;width:min(460px,100%);background:var(--bg);border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
   .evc{display:flex;gap:12px;width:100%;background:var(--card);border-radius:20px;padding:12px;box-shadow:var(--sh);margin-bottom:10px;text-align:left}
   .mcal{padding:12px 12px 10px;margin-bottom:12px}
@@ -436,6 +442,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
     <div class="lab">Tonalidad</div>
     <div class="big" id="vKey">—</div>
     <div class="tcapo" id="vCapo"></div>
+    <div class="capomine" id="vCapoMine" hidden><span id="vCapoTxt"></span><button class="pill o" id="vCapoBack">Volver a la del coro</button></div>
     <div class="ctl">
       <button class="pill m" id="tDown">− ½ tono</button>
       <button class="pill o" id="tReset">Original</button>
@@ -591,6 +598,14 @@ html.locked .app,html.locked .nav{visibility:hidden}
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="serif" style="font-size:19px;color:var(--pri)">Copiar en ChordPro</b><button class="round" id="cpClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
   <div class="ssnote" style="margin:0 2px 8px">Mantén presionado el texto, elige <b>Seleccionar todo</b> y luego <b>Copiar</b>. En Songbook Pro: <b>+</b> → nueva canción → pega el texto.</div>
   <textarea id="cpText" readonly rows="14" style="width:100%;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;border:1.5px solid var(--mint2);background:var(--soft);border-radius:14px;padding:10px"></textarea>
+</div></div>
+
+<div class="sheet-bg" id="capoSheet" style="z-index:30"><div class="asheet">
+  <div class="grab"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b class="serif" style="font-size:19px;color:var(--pri)">Capo</b><button class="round" id="capoClose" aria-label="Cerrar" style="width:36px;height:36px">×</button></div>
+  <div class="ssnote" id="capoReal" style="margin:0 2px 10px"></div>
+  <div id="capoList"></div>
+  <div class="ssnote">Tu elección se guarda solo en este teléfono, para este canto. El canto sigue marcado como lo toca el coro.</div>
 </div></div>
 
 <!-- AJUSTES -->
@@ -797,9 +812,14 @@ function parse(cho){
 }
 let NOTA="orig", LAT=false, SINCAPO=false; try{ NOTA=localStorage.getItem("cantoral-notacion")||"orig"; LAT=localStorage.getItem("cantoral-latino")==="1"; SINCAPO=localStorage.getItem("cantoral-sincapo")==="1"; }catch(e){}
 const capoOf=s=>{ const n=parseInt((String(s&&s.meta&&s.meta.capo||"").match(/\d+/)||["0"])[0],10); return n>0&&n<12?n:0; };
-const shift=()=>semis+(SINCAPO&&cur?capoOf(cur):0);
-function pdfEntry(song,k,momento){ const c=SINCAPO?capoOf(song):0; if(!c) return {song,semis:k,momento};
-  return {song:{...song,meta:{...song.meta,capo:""}},semis:k+c,momento,label:k,sinCapo:c}; }
+/* capo personal: cada quien elige en qué traste ponerlo; el del coro (el del canto) queda marcado */
+let MYCAPO={}; try{ MYCAPO=JSON.parse(localStorage.getItem("cantoral-capos")||"{}")||{}; }catch(e){}
+const viewCapo=s=>{ if(!s) return 0; const v=MYCAPO[s.id]; return Number.isInteger(v)?v:(SINCAPO?0:capoOf(s)); };
+const capoDelta=s=>s?capoOf(s)-viewCapo(s):0;   /* semitonos que se mueven los acordes */
+function setMyCapo(s,n){ const def=SINCAPO?0:capoOf(s); if(n===def) delete MYCAPO[s.id]; else MYCAPO[s.id]=n; try{localStorage.setItem("cantoral-capos",JSON.stringify(MYCAPO))}catch(e){} }
+const shift=()=>semis+capoDelta(cur);
+function pdfEntry(song,k,momento){ const c=capoOf(song), v=viewCapo(song); if(v===c) return {song,semis:k,momento};
+  return {song:{...song,meta:{...song.meta,capo:v?String(v):""}},semis:k+(c-v),momento,label:k,sinCapo:v===0,alt:true,coro:c}; }
 document.documentElement.classList.toggle("lat",LAT);
 const LATN={C:"Do",D:"Re",E:"Mi",F:"Fa",G:"Sol",A:"La",B:"Si"};
 const N_SH=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], N_FL=["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
@@ -810,9 +830,9 @@ const momentos=()=>[...new Set(SONGS.map(s=>s.meta.momento||"Otros"))].sort((a,b
 
 /* ---------- vistas ---------- */
 function itemHTML(s,sub){
-  const sc=SINCAPO?capoOf(s):0, k=tr(s.meta.key||"",sc);
+  const vc=viewCapo(s), k=tr(s.meta.key||"",capoDelta(s));
   const left=k?`<span class="kb">${esc(k)}</span>`:`<span class="kb n">${icon("_")}</span>`;
-  const right=s.meta.capo&&!sc?`<span class="capo">Capo ${esc(s.meta.capo)}</span>`:"";
+  const right=vc?`<span class="capo">Capo ${vc}</span>`:"";
   return `<button class="item" data-id="${esc(s.id)}">${left}
     <span class="tx"><b>${esc(s.meta.title)}${s.edited?`<span class="badge">${s.isNew?"Nuevo":"Editado"}</span>`:""}</b><span>${esc(sub??s.first)}</span></span>
     ${right}<svg class="i chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>`;
@@ -901,16 +921,17 @@ function renderSong(){
   }
   flush();
   $("vSong").innerHTML=html; $("vSong").classList.toggle("nochords",!showCh); fitChords($("vSong"));
-  const cp=capoOf(s), sin=SINCAPO&&cp>0;
+  const cp=capoOf(s), vc=viewCapo(s), mine=vc!==cp;
   $("vKey").textContent=s.meta.key?tr(s.meta.key,shift()):(semis?(semis>0?"+":"")+semis/2+" tono":"—");
   const bits=[];
-  if(cp){ if(sin) bits.push("Sin capo (tono real)"); else bits.push("Capo "+cp+(s.meta.key?" · tono real sin capo: "+tr(s.meta.key,semis+cp):"")); }
-  else if(s.meta.capo) bits.push("Capo "+s.meta.capo);
+  if(vc) bits.push("Capo "+vc+(s.meta.key?" · suena en "+tr(s.meta.key,semis+cp):""));
+  else if(cp) bits.push("Sin capo (tono real)");
   if(semis) bits.push((semis>0?"subido ":"bajado ")+Math.abs(semis)/2+" tono"+(Math.abs(semis)>2?"s":""));
   else bits.push("tono original");
   $("vCapo").textContent=bits.join(" · ");
+  $("vCapoMine").hidden=!mine; if(mine) $("vCapoTxt").textContent=(vc?"Estás viendo capo "+vc:"Estás viendo sin capo")+" · el coro "+(cp?"usa capo "+cp:"lo toca sin capo");
   $("tChords").classList.toggle("on",!showCh); $("tChords").setAttribute("aria-label",showCh?"Ocultar acordes":"Mostrar acordes"); $("tChords").querySelector("span").textContent=showCh?"Acordes":"Sin acordes";
-  $("tCapo").hidden=!cp; $("tCapo").classList.toggle("on",sin); $("tCapo").setAttribute("aria-label",sin?"Ver con capo "+cp:"Ver sin capo (tono real)"); $("tCapo").querySelector("span").textContent=sin?"Sin capo":"Con capo";
+  $("tCapo").hidden=!s.meta.key&&!cp; $("tCapo").classList.toggle("on",mine); $("tCapo").setAttribute("aria-label","Elegir capo"); $("tCapo").querySelector("span").textContent=vc?"Capo "+vc:"Sin capo";
   const it=setPos>=0&&curSet?curSet.items[setPos]:null;
   $("saveTone").hidden=!(it&&DB&&canWrite&&!curSet.shared&&(it.semis||0)!==semis);
 }
@@ -1001,7 +1022,7 @@ function renderSet(){
   $("setDelBtn").hidden=!can; $("setDelErr").textContent="";
   const items=s.items||[]; $("setPlay").hidden=!songCount(items); let nn=0;
   $("setItems").innerHTML=items.length?items.map((it,i)=>{ if(isSec(it)) return `<div class="ssec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M4 6h16M4 12h10M4 18h7"/></svg>${esc(it.sec||"Sección")}</div>`; nn++; const so=itemSong(it);
-    const k=so&&so.meta.key?tr(so.meta.key,(it.semis||0)+(SINCAPO?capoOf(so):0)):"";
+    const k=so&&so.meta.key?tr(so.meta.key,(it.semis||0)+capoDelta(so)):"";
     return `<button class="sitem${so?"":" miss"}" data-pos="${i}"><span class="num">${nn}</span><span class="tx"><small>${esc(it.momento||(so&&so.meta.momento)||"")}</small><b>${esc(so?so.meta.title:"Canto que ya no está en el cantoral")}</b>${so?`<em>${esc(so.first)}</em>`:""}</span>${k?`<span class="kb" style="width:38px;height:38px">${esc(k)}</span>`:""}</button>`}).join("")
     :`<div class="empty">Este esquema todavía no tiene cantos.</div>`;
 }
@@ -1362,7 +1383,7 @@ $("vBack").onclick=closeSong;
 $("tUp").onclick=()=>{semis++;renderSong()};
 $("tDown").onclick=()=>{semis--;renderSong()};
 $("tReset").onclick=()=>{semis=0;renderSong()};
-function chordProOf(song,k,sinCapo){
+function chordProOf(song,k,capoView){
   const tp=c=>(k||NOTA!=="orig")?c.replace(/[A-G][#b]?/g,n=>trNote(n,k||0)):c;   // nunca Do-Re-Mi: Songbook Pro necesita letras
   const out=[]; let times=[];
   for(const raw of String(song.cho||"").split(/\r?\n/)){
@@ -1371,16 +1392,17 @@ function chordProOf(song,k,sinCapo){
       if(["id","momento","fuente","new_song"].includes(dname)) continue;
       if(dname==="nota"){ const t=v.match(/^\d{1,2}\/\d{1,2}$/); if(t) times.push(v); continue; }
       if(dname==="key"){ out.push(`{key: ${tp(v)}}`); continue; }
-      if(dname==="capo"){ if(!sinCapo) out.push(`{capo: ${v}}`); continue; }
+      if(dname==="capo"){ if(capoView==null) out.push(`{capo: ${v}}`); continue; }
       if(dname==="title") { out.push(`{title: ${v}}`); continue; }
       if(dname==="comment"||dname==="c"){ const w=splitWho(v); out.push(`{comment: ${w.lab&&w.who?w.lab+" ("+w.who+")":w.lab||w.who}}`); continue; }
       out.push(raw.trim()); continue; }
     out.push(raw.replace(/\[([^\]]*)\]/g,(x,c)=>"["+tp(c)+"]"));
   }
+  if(capoView>0){ const i=out.findIndex(l=>!/^\{(title|key)/.test(l)); out.splice(i<0?out.length:i,0,`{capo: ${capoView}}`); }
   if(times.length){ const i=out.findIndex(l=>!/^\{(title|key|capo)/.test(l)); out.splice(i<0?out.length:i,0,`{time: ${times[0]}}`); }
   return out.join("\n").replace(/\n{3,}/g,"\n\n").trim()+"\n";
 }
-$("cpSong").onclick=async()=>{ if(!cur) return; const cp=SINCAPO?capoOf(cur):0, txt=chordProOf(cur,semis+cp,cp>0), b=$("cpSong");
+$("cpSong").onclick=async()=>{ if(!cur) return; const vc=viewCapo(cur), txt=chordProOf(cur,semis+capoDelta(cur),vc), b=$("cpSong");
   try{ await navigator.clipboard.writeText(txt); say("Copiado en ChordPro · pégalo en Songbook Pro"); }
   catch(e){ $("cpText").value=txt; $("cpSheet").classList.add("open"); setTimeout(()=>{ $("cpText").focus(); $("cpText").select(); },80); } };
 $("cpClose").onclick=()=>$("cpSheet").classList.remove("open");
@@ -1395,8 +1417,18 @@ $("eKeyYes").onclick=()=>{ const nk=$("eKey").value.trim(), d=keyIdx(nk)-keyIdx(
   const cho=transposeCho(editorToCho(formNow(),editing.keep), d, nk); $("eText").value=choToEditor(cho).text;
   edKeyBase=nk; $("eKeyAsk").hidden=true; edCommit(); };
 $("eKeyNo").onclick=()=>{ edKeyBase=$("eKey").value.trim(); $("eKeyAsk").hidden=true; };
-$("tCapo").onclick=()=>{ SINCAPO=!SINCAPO; try{localStorage.setItem("cantoral-sincapo",SINCAPO?"1":"0")}catch(e){} renderSong(); renderAll();
-  say(SINCAPO?"Sin capo: acordes en el tono real":"Con capo "+capoOf(cur)+": acordes como están escritos"); };
+function openCapoSheet(){ if(!cur) return; const s=cur, cp=capoOf(s), vc=viewCapo(s), key=s.meta.key||"";
+  $("capoReal").textContent=key?"Suena en "+tr(key,semis+cp)+". Elige en qué traste pones el capo; los acordes cambian para que suene igual.":"Elige en qué traste pones el capo.";
+  let h=""; for(let n=0;n<=9;n++){ const shp=key?tr(key,semis+cp-n):"";
+    h+=`<button class="aopt copt${n===vc?" on":""}" data-n="${n}"><span class="kb">${n||"0"}</span><span><b>${n?"Capo "+n:"Sin capo"}${n===cp?' <i class="coro">⭐ Así lo toca el coro</i>':""}</b><span>${shp?"Acordes en "+esc(shp)+(n?"":" (tono real)"):(n?"":"Tono real")}</span></span></button>`; }
+  $("capoList").innerHTML=h; $("capoSheet").classList.add("open"); }
+$("tCapo").onclick=openCapoSheet;
+$("capoClose").onclick=()=>$("capoSheet").classList.remove("open");
+$("capoSheet").addEventListener("click",e=>{ if(e.target.id==="capoSheet"){ $("capoSheet").classList.remove("open"); return; }
+  const b=e.target.closest(".copt"); if(!b||!cur) return; const n=+b.dataset.n, cp=capoOf(cur);
+  setMyCapo(cur,n); $("capoSheet").classList.remove("open"); renderSong(); renderAll();
+  say(n===cp?"Como lo toca el coro"+(cp?": capo "+cp:": sin capo"):(n?"Capo "+n+" · solo en este teléfono":"Sin capo (tono real) · solo en este teléfono")); });
+$("vCapoBack").onclick=()=>{ if(!cur) return; setMyCapo(cur,capoOf(cur)); renderSong(); renderAll(); say("Como lo toca el coro"); };
 let toastT=0; function say(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2400); }
 $("tChords").onclick=()=>{showCh=!showCh;renderSong(); say(showCh?"Acordes visibles":"Acordes ocultos · solo letra")};
 $("editBtn").onclick=()=>cur&&openEditor(cur.id);
@@ -1465,8 +1497,9 @@ function songBlocks(P,s,k,momento,showMom,ent){
   if(showMom&&momento) head.push(textItem(momento.toUpperCase(),"bold",13,PDFC.pri2,4));
   if(!norm(m.title||"").startsWith(norm(momento||"")) || !momento) head.push(textItem((m.title||"").toUpperCase(),"bold",12,PDFC.pri,1));
   const info=[]; if(m.key) info.push("Tono: "+tr(m.key,k)); if(m.capo) info.push("Capo "+m.capo);
-  const lk=ent&&ent.sinCapo?ent.label:k;
+  const lk=ent&&ent.alt?ent.label:k;
   if(ent&&ent.sinCapo) info.push("sin capo (tono real)");
+  if(ent&&ent.alt) info.push(ent.coro?"el coro usa capo "+ent.coro:"el coro: sin capo");
   if(lk) info.push((lk>0?"subido ":"bajado ")+Math.abs(lk)/2+" tono"+(Math.abs(lk)>2?"s":""));
   if(info.length) head.push(textItem(info.join(" · "),"normal",10.5,PDFC.gray));
   if((m.notas||[]).length) head.push(textItem(m.notas.join(" · "),"italic",10,PDFC.gray));
@@ -1743,7 +1776,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="ef1a502399d4"; let busy=false, last=0, appPending=false;
+{ const APP_ID="bcadc767d932"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
