@@ -34,6 +34,11 @@
     --sh:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.06);
     --h1:#d2ab52; --h2:#b8892c; --h3:#9a7322; --glow:184,137,44; --shade:60,44,12;
   }
+  /* Navidad: mismo blanco, detalles rojos (Pascua se queda en dorado) */
+  html.blanco.navidad{
+    --pri:#b3261e; --pri2:#d1453b; --mint:#fbeeed; --mint2:#f5d6d3;
+    --h1:#d1453b; --h2:#b3261e; --h3:#8f1d17; --glow:179,38,30;
+  }
   /* Ramos, Viernes Santo y Pentecostés: rojo */
   html.rojo{
     --page:#f1e6e4; --bg:#faf6f5; --ink:#2a1a18; --muted:#9c8a87; --line:#f1e8e6;
@@ -111,8 +116,8 @@
   .hcard .hcg{width:22px;height:22px;stroke:#fff;opacity:.9;position:relative}
   /* Navidad/Pascua: predomina el blanco, el dorado solo como detalle */
   html.blanco .hero{background:#fff;color:var(--ink);border:1px solid #ececec;box-shadow:0 8px 22px rgba(0,0,0,.05)}
-  html.blanco .hero .staff g[stroke]{stroke:rgba(184,137,44,.22)}
-  html.blanco .hero .staff g[fill]{fill:rgba(184,137,44,.22)}
+  html.blanco .hero .staff g[stroke]{stroke:rgba(var(--glow),.2)}
+  html.blanco .hero .staff g[fill]{fill:rgba(var(--glow),.18)}
   html.blanco .hero .big{color:var(--ink)}
   html.blanco .hello b,html.blanco .bar h1,html.blanco .shead2 h2,html.blanco .sec h2{color:var(--ink)}
   html.blanco .hero .kick,html.blanco .hero .sub{color:var(--muted);opacity:1}
@@ -823,7 +828,8 @@ const LIT=(()=>{
   return {season,color,label};
 })();
 ["morado","blanco","rojo","rosa"].forEach(c=>document.documentElement.classList.toggle(c,LIT.color===c));
-{ const m=document.querySelector('meta[name="theme-color"]'), TC={morado:"#4e2c69",blanco:"#b8892c",rojo:"#8e2323",rosa:"#a3486c"}; if(m&&m.content!=="#f6f8f7"&&TC[LIT.color]) m.content=TC[LIT.color]; }
+document.documentElement.classList.toggle("navidad",LIT.season==="Navidad");
+{ const m=document.querySelector('meta[name="theme-color"]'), TC={morado:"#4e2c69",blanco:"#b8892c",rojo:"#8e2323",rosa:"#a3486c"}; if(m&&m.content!=="#f6f8f7"&&TC[LIT.color]) m.content=LIT.season==="Navidad"?"#b3261e":TC[LIT.color]; }
 const PAL=["#1f5c4f","#3f9b80","#8cc9b4","#c9e5da","#5a7f76"];
 const TINT=[["#e1f0ea","#1f5c4f"],["#e7eef9","#2f5496"],["#fbeee3","#a8521b"],["#f3e8f7","#6b3d85"],["#fdf3d8","#8a6a12"],["#e9eef0","#3e5560"]];
 const ICON={
@@ -1879,7 +1885,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="5cee8c202e63"; let busy=false, last=0, appPending=false;
+{ const APP_ID="dee2226f4c6d"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
