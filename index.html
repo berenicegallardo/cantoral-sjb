@@ -443,7 +443,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
     </div>
     <div class="ibar">
       <button class="ib" id="tChords" aria-label="Ocultar acordes"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Acordes</span></button>
-      <button class="ib" id="tCapo" hidden aria-label="Ver sin capo"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 8h18M3 16h18"/></svg><span>Sin capo</span></button>
+      <button class="ib" id="tCapo" hidden aria-label="Ver sin capo"><svg class="i" viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 8h18M3 16h18"/></svg><span>Con capo</span></button>
       <button class="ib" id="dlSong" hidden aria-label="Descargar PDF de este canto"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>PDF</span></button>
       <button class="ib" id="cpSong" aria-label="Copiar en ChordPro para Songbook Pro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>ChordPro</span></button>
     </div>
@@ -910,7 +910,7 @@ function renderSong(){
   else bits.push("tono original");
   $("vCapo").textContent=bits.join(" · ");
   $("tChords").classList.toggle("on",!showCh); $("tChords").setAttribute("aria-label",showCh?"Ocultar acordes":"Mostrar acordes"); $("tChords").querySelector("span").textContent=showCh?"Acordes":"Sin acordes";
-  $("tCapo").hidden=!cp; $("tCapo").classList.toggle("on",sin); $("tCapo").setAttribute("aria-label",sin?"Ver con capo "+cp:"Ver sin capo (tono real)"); $("tCapo").querySelector("span").textContent="Sin capo";
+  $("tCapo").hidden=!cp; $("tCapo").classList.toggle("on",sin); $("tCapo").setAttribute("aria-label",sin?"Ver con capo "+cp:"Ver sin capo (tono real)"); $("tCapo").querySelector("span").textContent=sin?"Sin capo":"Con capo";
   const it=setPos>=0&&curSet?curSet.items[setPos]:null;
   $("saveTone").hidden=!(it&&DB&&canWrite&&!curSet.shared&&(it.semis||0)!==semis);
 }
@@ -1743,7 +1743,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="ccf752707112"; let busy=false, last=0, appPending=false;
+{ const APP_ID="ef1a502399d4"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
