@@ -43,7 +43,8 @@
   svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
   /* encabezado */
-  .top{display:flex;align-items:center;gap:12px;padding:20px 2px 16px}
+  .top{display:flex;align-items:center;gap:12px;padding:20px 2px 16px;position:-webkit-sticky;position:sticky;top:0;z-index:6;background:var(--bg)}
+  .top #topBack{flex:none}
   .logo{width:44px;height:44px;border-radius:14px;background:var(--mint);display:grid;place-items:center;flex:none}
   .logo svg{width:24px;height:24px;fill:none;stroke:var(--pri);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .hello{flex:1;min-width:0}
@@ -163,7 +164,7 @@
   .screen{position:fixed;inset:0;z-index:10;display:none;background:var(--page);overflow:auto}
   .screen.open{display:block}
   .screen .app{padding-bottom:40px}
-  .bar{display:flex;align-items:center;gap:10px;padding:18px 2px 14px;position:sticky;top:0;background:var(--bg);z-index:2}
+  .bar{display:flex;align-items:center;gap:10px;padding:18px 2px 14px;position:-webkit-sticky;position:sticky;top:0;background:var(--bg);z-index:2}
   .bar h1{flex:1;margin:0;font-size:17px;font-weight:700;text-align:center}
   .undo2{display:flex;gap:6px}
   .round:disabled{opacity:.35}
@@ -370,8 +371,9 @@ html.locked .app,html.locked .nav{visibility:hidden}
 <body>
 <div class="app" id="main">
   <header class="top">
-    <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2v7M8.5 5h7"/><path d="M10 21V12l9-2v8"/><circle cx="8" cy="21" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
-    <div class="hello"><b class="serif">Cantoral</b><span id="hi">Coro San Juan Bosco</span></div>
+    <button class="round" id="topBack" aria-label="Regresar" hidden><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div class="logo" id="topLogo"><svg viewBox="0 0 24 24"><path d="M12 2v7M8.5 5h7"/><path d="M10 21V12l9-2v8"/><circle cx="8" cy="21" r="2"/><circle cx="17" cy="18" r="2"/></svg></div>
+    <div class="hello"><b class="serif" id="topTitle">Cantoral</b><span id="hi">Coro San Juan Bosco</span></div>
     <button class="round" id="topSettings" aria-label="Ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <button class="round" id="topSearch" aria-label="Buscar"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   </header>
@@ -901,6 +903,7 @@ function renderHome(){
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}catch(e){return""}};
 
 function renderSongs(){
+  try{ setTop(); }catch(e){}
   const q=norm($("q").value.trim()), ms=momentos();
   const base=segMode==="edited"?SONGS.filter(s=>s.edited):SONGS;
   $("chips").innerHTML=["Todos",...ms].map(m=>{const n=m==="Todos"?base.length:base.filter(s=>(s.meta.momento||"Otros")===m).length;
@@ -916,14 +919,23 @@ function renderSongs(){
   $("segm").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===segMode));
 }
 function renderAll(){ renderHome(); renderSongs(); renderSets(); renderNotas(); if(curSet&&$("sSet").classList.contains("open")) renderSet(); }
-function go(v){
+let NAV=[], navFilter="Todos";
+function setTop(){ const home=view==="home"; $("topBack").hidden=home; $("topLogo").hidden=!home;
+  $("topTitle").textContent=home?"Cantoral":view==="songs"?(segMode==="edited"?"Editados por ti":filter&&filter!=="Todos"?(SHORT2[filter]||filter):"Cantos"):view==="sets"?"Esquemas":view==="cal"?"Calendario":"Cantoral"; }
+function goBack(){ const st=NAV.pop(); if(!st){ go("home",{back:true}); return; }
+  filter=st.f; go(st.v,{back:true,seg:st.s}); if(st.sec>=0) openSec(st.sec); }
+function go(v,o={}){
+  const pv=view, pf=navFilter, ps=segMode;
+  if(!o.back&&(v!==pv||filter!==pf)) NAV.push({v:pv,f:pf,s:ps,sec:o.sec??-1});
+  if(o.back&&o.seg) segMode=o.seg;
   if(v==="edited"){ segMode="edited"; filter="Todos"; v="songs"; }
   else if(v==="songs"&&view!=="songs"){ segMode="all"; }
   let focus=false; if(v==="search"){ v="songs"; segMode="all"; focus=true; }
   view=v;
   $("vHome").hidden=v!=="home"; $("vSongs").hidden=v!=="songs"; $("vSets").hidden=v!=="sets"; $("vCal").hidden=v!=="cal"; if(v==="cal") renderCal();
   document.querySelectorAll(".nav [data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===v));
-  renderSongs(); renderSets(); window.scrollTo(0,0);
+  if(v==="home") NAV=[];
+  navFilter=filter; renderSongs(); renderSets(); setTop(); window.scrollTo(0,0);
   if(focus) setTimeout(()=>$("q").focus(),50);
 }
 
@@ -1377,7 +1389,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="plusMenu"){ $("plusMenu").classList.remove("open"); return }
   const it=e.target.closest(".item"); if(it){openSong(it.dataset.id);return}
   const hc=e.target.closest(".hcard"); if(hc){ openSec(+hc.dataset.sec); return; }
-  const mo=e.target.closest(".mom"); if(mo){ $("sSec").classList.remove("open"); filter=mo.dataset.m; segMode="all"; view="x"; go("songs"); return}
+  const mo=e.target.closest(".mom"); if(mo){ const fs=$("sSec").classList.contains("open")?secOpen:-1; $("sSec").classList.remove("open"); filter=mo.dataset.m; segMode="all"; go("songs",{sec:fs}); return}
   const ch=e.target.closest(".chip"); if(ch){filter=ch.dataset.m;renderSongs();return}
   const g=e.target.closest("[data-go]"); if(g){ if(g.dataset.go==="songs") filter="Todos"; go(g.dataset.go); return}
   const sg=e.target.closest("#segm button"); if(sg){segMode=sg.dataset.s; filter="Todos"; renderSongs(); return}
@@ -1780,6 +1792,7 @@ document.addEventListener("click",e=>{
 });
 $("notasAll").onclick=()=>{ renderNotas(); $("sNotas").classList.add("open"); $("sNotas").scrollTop=0; };
 $("notasBack").onclick=()=>$("sNotas").classList.remove("open");
+$("topBack").onclick=goBack;
 $("secBack").onclick=()=>$("sSec").classList.remove("open");
 $("notaBack").onclick=()=>{ $("sNota").classList.remove("open"); curNota=null; };
 $("notaNew").onclick=()=>openNotaEd(null);
@@ -1829,7 +1842,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="32b0126656f7"; let busy=false, last=0, appPending=false;
+{ const APP_ID="9852359e9444"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
