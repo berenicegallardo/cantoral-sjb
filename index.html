@@ -29,10 +29,10 @@
   }
   /* Navidad: blanco cálido con detalles dorados */
   html.blanco{
-    --page:#f1ece2; --bg:#fbf9f4; --ink:#2a2318; --muted:#9a8f7c; --line:#f0eadf;
-    --pri:#8a6414; --pri2:#b8892c; --mint:#f6ecd6; --mint2:#ecdcb6; --soft:#f8f3e9;
+    --page:#f1ece2; --bg:#fbf9f4; --ink:#1f1f1f; --muted:#8f8a82; --line:#f0eadf;
+    --pri:#b8892c; --pri2:#d2ab52; --mint:#f6ecd6; --mint2:#ecdcb6; --soft:#f8f3e9;
     --sh:0 1px 2px rgba(60,44,12,.04),0 6px 18px rgba(60,44,12,.07);
-    --h1:#b8892c; --h2:#8a6414; --h3:#6e4f0f; --glow:138,100,20; --shade:60,44,12;
+    --h1:#d2ab52; --h2:#b8892c; --h3:#9a7322; --glow:184,137,44; --shade:60,44,12;
   }
   /* Ramos, Viernes Santo y Pentecostés: rojo */
   html.rojo{
@@ -113,12 +113,13 @@
   html.blanco .hero{background:linear-gradient(160deg,#fff 0%,#fdfaf3 100%);color:var(--ink);border:1px solid #eadfc6;box-shadow:0 8px 22px rgba(60,44,12,.07)}
   html.blanco .hero .staff g[stroke]{stroke:rgba(184,137,44,.22)}
   html.blanco .hero .staff g[fill]{fill:rgba(184,137,44,.22)}
-  html.blanco .hero .big{color:var(--h3)}
+  html.blanco .hero .big{color:var(--ink)}
+  html.blanco .hello b,html.blanco .bar h1,html.blanco .shead2 h2,html.blanco .sec h2{color:var(--ink)}
   html.blanco .hero .kick,html.blanco .hero .sub{color:var(--muted);opacity:1}
   html.blanco .hero .pill.w{background:var(--pri);color:#fff}
   html.blanco .hero .pill.t{background:#fff;color:var(--pri);border-color:#eadfc6}
   html.blanco .hcard,html.blanco .hcard:nth-child(even){background:#fff;color:var(--ink);border:1px solid #efe6d2;border-left:5px solid var(--pri2)}
-  html.blanco .hcard .hct b{color:var(--h3)}
+  html.blanco .hcard .hct b{color:var(--ink)}
   html.blanco .hcard .hct small{color:var(--muted);opacity:1}
   html.blanco .hcard .hct em{background:var(--mint);color:var(--pri);opacity:1}
   html.blanco .hcard .hci .i{stroke:var(--pri2)}
@@ -822,7 +823,7 @@ const LIT=(()=>{
   return {season,color,label};
 })();
 ["morado","blanco","rojo","rosa"].forEach(c=>document.documentElement.classList.toggle(c,LIT.color===c));
-{ const m=document.querySelector('meta[name="theme-color"]'), TC={morado:"#4e2c69",blanco:"#8a6414",rojo:"#8e2323",rosa:"#a3486c"}; if(m&&m.content!=="#f6f8f7"&&TC[LIT.color]) m.content=TC[LIT.color]; }
+{ const m=document.querySelector('meta[name="theme-color"]'), TC={morado:"#4e2c69",blanco:"#b8892c",rojo:"#8e2323",rosa:"#a3486c"}; if(m&&m.content!=="#f6f8f7"&&TC[LIT.color]) m.content=TC[LIT.color]; }
 const PAL=["#1f5c4f","#3f9b80","#8cc9b4","#c9e5da","#5a7f76"];
 const TINT=[["#e1f0ea","#1f5c4f"],["#e7eef9","#2f5496"],["#fbeee3","#a8521b"],["#f3e8f7","#6b3d85"],["#fdf3d8","#8a6a12"],["#e9eef0","#3e5560"]];
 const ICON={
@@ -1878,7 +1879,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="521a747f6d91"; let busy=false, last=0, appPending=false;
+{ const APP_ID="5fd9d420775a"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
