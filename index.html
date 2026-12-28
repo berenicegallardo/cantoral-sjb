@@ -824,7 +824,8 @@ const LIT=(()=>{
   const days=(a,b)=>Math.round((b-a)/864e5);
   const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return D(y,mo,da)};
   const advent1=y=>{const x=D(y,12,25);return add(x,-(x.getDay()||7)-21)};
-  const baptism=y=>{const j2=D(y,1,2),ep=add(j2,(7-j2.getDay())%7);return ep.getDate()>=7?add(ep,1):add(ep,7)};
+  /* Epifanía fija el 6 de enero (así en nuestra parroquia); Bautismo: el domingo siguiente */
+  const baptism=y=>{const j6=D(y,1,6);return add(j6,7-j6.getDay())};
   const ROM=n=>{const v=[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];let r="";for(const [a,b] of v)while(n>=a){r+=b;n-=a}return r};
   const sunBefore=d=>add(d,-d.getDay());
   const t=new Date(), today=D(t.getFullYear(),t.getMonth()+1,t.getDate()), y=today.getFullYear(), sun=today.getDay()===0;
@@ -833,8 +834,8 @@ const LIT=(()=>{
   if(today>=A1&&today<D(y,12,25)){ season="Adviento"; color="morado"; const w=Math.floor(days(A1,today)/7)+1;
     label=sun?`${ROM(w)} Domingo de Adviento`:`Semana ${ROM(w)} de Adviento`; if(sun&&w===3){ color="rosa"; label+=" (Gaudete)"; } }
   else if(today>=D(y,12,25)||today<=bap){ season="Navidad"; color="blanco";
-    const ep=bap.getDay()===1?add(bap,-1):add(bap,-7);
-    label=today.getMonth()===11&&today.getDate()===25?"Natividad del Señor":days(today,bap)===0?"Bautismo del Señor":days(today,ep)===0?"Epifanía del Señor":"Tiempo de Navidad"; }
+    const ep=D(today.getMonth()===11?y+1:y,1,6), m=today.getMonth(), dd=today.getDate();
+    label=m===11&&dd===25?"Natividad del Señor":m===0&&dd===1?"Santa María, Madre de Dios":days(today,bap)===0?"Bautismo del Señor":days(today,ep)===0?"Epifanía del Señor":(sun&&m===0&&dd<6)?"II Domingo de Navidad":"Tiempo de Navidad"; }
   else if(today>=ash&&today<palm){ season="Cuaresma"; color="morado";
     if(days(ash,today)===0) label="Miércoles de Ceniza";
     else if(today<add(ash,4)) label="Cuaresma · Días después de Ceniza";
@@ -1920,7 +1921,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="d686c0954619"; let busy=false, last=0, appPending=false;
+{ const APP_ID="f5d99126407c"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
