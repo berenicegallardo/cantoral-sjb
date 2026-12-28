@@ -36,7 +36,7 @@
   }
   /* Navidad: mismo blanco, detalles rojos (Pascua se queda en dorado) */
   html.blanco.navidad{
-    --pri:#b3261e; --pri2:#d1453b; --mint:#fbeeed; --mint2:#f5d6d3;
+    --pri:#b3261e; --pri2:#1f6b46; --mint:#e7f2eb; --mint2:#cfe5d7; --page:#f3f4f2;
     --h1:#d1453b; --h2:#b3261e; --h3:#8f1d17; --glow:179,38,30;
   }
   /* Ramos, Viernes Santo y Pentecostés: rojo */
@@ -130,6 +130,22 @@
   html.blanco .hcard .hci .i{stroke:var(--pri2)}
   html.blanco .hcard .hci{opacity:.13}
   html.blanco .hcard .hcg{stroke:var(--pri2)}
+  /* Navidad: rojo y verde con más presencia */
+  html.blanco.navidad .hero{background:linear-gradient(150deg,#c8352b 0%,#a3221b 55%,#7f1813 100%);color:#fff;border:none;box-shadow:0 10px 24px rgba(163,34,27,.25)}
+  html.blanco.navidad .hero .staff g[stroke]{stroke:rgba(255,255,255,.16)}
+  html.blanco.navidad .hero .staff g[fill]{fill:rgba(255,255,255,.2)}
+  html.blanco.navidad .hero .big{color:#fff}
+  html.blanco.navidad .hero .kick,html.blanco.navidad .hero .sub{color:#fff;opacity:.88}
+  html.blanco.navidad .hero .pill.w{background:#fff;color:#a3221b}
+  html.blanco.navidad .hcard{background:linear-gradient(135deg,#c8352b 0%,#94201a 100%);color:#fff;border:none}
+  html.blanco.navidad .hcard:nth-child(even){background:linear-gradient(135deg,#2a7d52 0%,#185c38 100%);border:none}
+  html.blanco.navidad .hcard .hct b{color:#fff}
+  html.blanco.navidad .hcard .hct small{color:#fff;opacity:.9}
+  html.blanco.navidad .hcard .hct em{background:rgba(255,255,255,.2);color:#fff}
+  html.blanco.navidad .hcard .hci{opacity:.16}
+  html.blanco.navidad .hcard .hci .i,html.blanco.navidad .hcard .hcg{stroke:#fff}
+  html.blanco.navidad .mom .c{color:#1f6b46}
+  html.blanco.navidad .nav .on{color:#b3261e}
   #secBody .rito:first-child{margin-top:4px}
   #secBody .moms{grid-template-columns:1fr;gap:10px}
   #secBody .mom{padding:16px 18px;min-height:74px;border-radius:20px;gap:14px}
@@ -1885,7 +1901,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="dee2226f4c6d"; let busy=false, last=0, appPending=false;
+{ const APP_ID="91a50b6596f8"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
