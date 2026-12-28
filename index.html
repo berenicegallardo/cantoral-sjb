@@ -88,6 +88,12 @@
   .hcard .hct em{font-style:normal;font-size:12px;font-weight:700;opacity:.85;margin-top:4px;background:rgba(255,255,255,.18);align-self:flex-start;padding:2px 9px;border-radius:999px}
   .hcard .hcg{width:22px;height:22px;stroke:#fff;opacity:.9;position:relative}
   #secBody .rito:first-child{margin-top:4px}
+  #secBody .moms{grid-template-columns:1fr;gap:10px}
+  #secBody .mom{padding:16px 18px;min-height:74px;border-radius:20px;gap:14px}
+  #secBody .mom .c{width:46px;height:46px;border-radius:14px}
+  #secBody .mom b{font-size:16.5px}
+  #secBody .mom small{font-size:13px}
+  #secBody .mom::after{content:"";width:9px;height:9px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);margin-right:4px;flex:none;opacity:.7}
   .hsec{margin:0 0 22px}
   .hsech{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px;padding-bottom:6px;border-bottom:2px solid var(--mint2)}
   .hsech h3{margin:0;font-size:20px;color:var(--pri)}
@@ -1823,7 +1829,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="837865086d8d"; let busy=false, last=0, appPending=false;
+{ const APP_ID="32b0126656f7"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
