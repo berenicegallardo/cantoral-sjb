@@ -77,6 +77,17 @@
   .sec a,.sec button.lnk{font-size:13px;color:var(--pri);font-weight:600;background:none;border:none;padding:0;text-decoration:none}
   .rito{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:14px 4px 8px}
   .rito:first-child{margin-top:0}
+  .hcard{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;min-height:104px;margin:0 0 12px;padding:18px 18px 18px 20px;border:none;border-radius:22px;text-align:left;color:#fff;background:linear-gradient(135deg,var(--pri) 0%,var(--pri2) 100%);box-shadow:var(--sh)}
+  .hcard:nth-child(even){background:linear-gradient(135deg,var(--pri2) 0%,var(--pri) 100%)}
+  .hcard:active{transform:scale(.985)}
+  .hcard .hci{position:absolute;right:-14px;bottom:-22px;opacity:.16;pointer-events:none}
+  .hcard .hci .i{width:118px;height:118px;stroke:#fff;stroke-width:1.4}
+  .hcard .hct{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;position:relative}
+  .hcard .hct b{font-size:24px;line-height:1.1;font-weight:700}
+  .hcard .hct small{font-size:13.5px;opacity:.9}
+  .hcard .hct em{font-style:normal;font-size:12px;font-weight:700;opacity:.85;margin-top:4px;background:rgba(255,255,255,.18);align-self:flex-start;padding:2px 9px;border-radius:999px}
+  .hcard .hcg{width:22px;height:22px;stroke:#fff;opacity:.9;position:relative}
+  #secBody .rito:first-child{margin-top:4px}
   .hsec{margin:0 0 22px}
   .hsech{display:flex;align-items:baseline;justify-content:space-between;margin:0 4px 10px;padding-bottom:6px;border-bottom:2px solid var(--mint2)}
   .hsech h3{margin:0;font-size:20px;color:var(--pri)}
@@ -380,7 +391,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
     <div class="sec" id="homeCalHead" hidden><h2 class="serif">Próximo en el calendario</h2><button class="lnk" data-go="cal">Ver calendario</button></div>
     <div id="homeCal"></div>
 
-    <div class="sec"><h2 class="serif">Partes de la misa</h2><button class="lnk" data-go="songs">Ver todos</button></div>
+    <div class="sec"><h2 class="serif">Secciones</h2><button class="lnk" data-go="songs">Ver todos</button></div>
     <div id="moms"></div>
 
     <div class="sec" id="homeSetsHead"><h2 class="serif">Próximos esquemas</h2><button class="lnk" data-go="sets">Ver todos</button></div>
@@ -545,6 +556,15 @@ html.locked .app,html.locked .nav{visibility:hidden}
 </div></div>
 
 <!-- NOTAS: LISTA -->
+<div class="screen" id="sSec"><div class="app">
+  <div class="bar">
+    <button class="round" id="secBack" aria-label="Regresar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+    <h1 class="serif" id="secTitle">Sección</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div id="secBody" style="padding-bottom:30px"></div>
+</div></div>
+
 <div class="screen" id="sNotas"><div class="app">
   <div class="bar">
     <button class="round" id="notasBack" aria-label="Regresar"><svg class="i" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
@@ -785,7 +805,9 @@ const ICON={
 };
 const SHORT={"Señor, ten piedad":"Piedad","Padre nuestro":"Padre nuestro","Cordero de Dios":"Cordero","Adoración (eucarísticos)":"Adoración","Adoración (meditación)":"Meditación","Acción de gracias":"Gracias"};
 const SHORT2={"Adoración (eucarísticos)":"Eucarísticos","Adoración (meditación)":"Meditación"};
-let RITOS=[];
+let RITOS=[], SECVIEW=[], secOpen=-1;
+function openSec(i){ const v=SECVIEW[i]; if(!v) return; secOpen=i; $("secTitle").textContent=v.sec; $("secBody").innerHTML=v.body||`<div class="empty">Todavía no hay cantos en esta sección.</div>`;
+  if(!$("sSec").classList.contains("open")){ $("sSec").classList.add("open"); $("sSec").scrollTop=0; } }
 let SETS=[], curSet=null, setPos=-1, setEd=null, setEdStart="", pick=null, pkFilter="Todos";
 let SONGS=[], BASE=[], OVR={}, filter="Todos", segMode="all", view="home", cur=null, semis=0, showCh=true, DB=null, canWrite=true, editing=null, edStart="";
 
@@ -860,12 +882,15 @@ function renderHome(){
   SECS[SECS.length-1][1][0][1].push(...extra);
   const cnt=m=>SONGS.filter(s=>(s.meta.momento||"Otros")===m).length;
   const chip=m=>{const n=cnt(m); return `<button class="mom" data-m="${esc(m)}"><span class="c">${icon(m)}</span><span class="t"><b>${esc(SHORT2[m]||m)}</b><small>${n} canto${n>1?"s":""}</small></span></button>`;};
-  $("moms").innerHTML=SECS.map(([sec,subs])=>{
+  const SUB={"Misa":"Del canto de entrada a la salida","Adoración":"Ante Jesús Eucaristía","Cantos a María":"Con nuestra Madre","Espíritu Santo":"Ven, Espíritu Santo","Tiempos litúrgicos":"Adviento, Cuaresma y Navidad","Otros":"Oración y más cantos"};
+  const ICO={"Misa":"Comunión","Adoración":"Adoración (eucarísticos)","Cantos a María":"Cantos a María","Espíritu Santo":"Espíritu Santo","Tiempos litúrgicos":"Adviento","Otros":"Otros"};
+  SECVIEW=SECS.map(([sec,subs])=>{
     const body=subs.map(([sub,list])=>{ const its=list.filter(m=>ms.includes(m)); if(!its.length) return "";
       return (sub?`<div class="rito">${esc(sub)}</div>`:"")+`<div class="moms">`+its.map(chip).join("")+`</div>`; }).join("");
-    if(!body) return "";
     const n=subs.reduce((a,[,list])=>a+list.filter(m=>ms.includes(m)).reduce((x,m)=>x+cnt(m),0),0);
-    return `<div class="hsec"><div class="hsech"><h3 class="serif">${esc(sec)}</h3><span>${n} canto${n>1?"s":""}</span></div>${body}</div>`; }).join("");
+    return {sec,body,n,sub:SUB[sec]||"",ico:ICO[sec]}; });
+  $("moms").innerHTML=SECVIEW.map((v,i)=>v.n?`<button class="hcard" data-sec="${i}"><span class="hci">${icon(v.ico)}</span><span class="hct"><b class="serif">${esc(v.sec)}</b><small>${esc(v.sub)}</small><em>${v.n} canto${v.n>1?"s":""}</em></span><svg class="i hcg" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`:"").join("");
+  if($("sSec").classList.contains("open")&&secOpen>=0) openSec(secOpen);
 }
 const fmtDate=iso=>{try{return new Date(iso).toLocaleDateString("es-MX",{day:"numeric",month:"short"})}catch(e){return""}};
 
@@ -1345,7 +1370,8 @@ document.addEventListener("click",e=>{
   if(e.target.id==="momPick"){ $("momPick").classList.remove("open"); return }
   if(e.target.id==="plusMenu"){ $("plusMenu").classList.remove("open"); return }
   const it=e.target.closest(".item"); if(it){openSong(it.dataset.id);return}
-  const mo=e.target.closest(".mom"); if(mo){filter=mo.dataset.m; segMode="all"; view="x"; go("songs"); return}
+  const hc=e.target.closest(".hcard"); if(hc){ openSec(+hc.dataset.sec); return; }
+  const mo=e.target.closest(".mom"); if(mo){ $("sSec").classList.remove("open"); filter=mo.dataset.m; segMode="all"; view="x"; go("songs"); return}
   const ch=e.target.closest(".chip"); if(ch){filter=ch.dataset.m;renderSongs();return}
   const g=e.target.closest("[data-go]"); if(g){ if(g.dataset.go==="songs") filter="Todos"; go(g.dataset.go); return}
   const sg=e.target.closest("#segm button"); if(sg){segMode=sg.dataset.s; filter="Todos"; renderSongs(); return}
@@ -1356,6 +1382,7 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Escape") return;
   else if($("sNotaEd").classList.contains("open")) $("sNotaEd").classList.remove("open");
   else if($("sNota").classList.contains("open")) $("sNota").classList.remove("open");
   else if($("sNotas").classList.contains("open")) $("sNotas").classList.remove("open");
+  else if($("sSec").classList.contains("open")) $("sSec").classList.remove("open");
   else if($("momPick").classList.contains("open")) $("momPick").classList.remove("open");
   else if($("plusMenu").classList.contains("open")) $("plusMenu").classList.remove("open");
   else if($("sPick").classList.contains("open")) $("sPick").classList.remove("open");
@@ -1747,6 +1774,7 @@ document.addEventListener("click",e=>{
 });
 $("notasAll").onclick=()=>{ renderNotas(); $("sNotas").classList.add("open"); $("sNotas").scrollTop=0; };
 $("notasBack").onclick=()=>$("sNotas").classList.remove("open");
+$("secBack").onclick=()=>$("sSec").classList.remove("open");
 $("notaBack").onclick=()=>{ $("sNota").classList.remove("open"); curNota=null; };
 $("notaNew").onclick=()=>openNotaEd(null);
 $("notaEditBtn").onclick=()=>curNota&&openNotaEd(curNota.id);
@@ -1795,7 +1823,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="29badb384f63"; let busy=false, last=0, appPending=false;
+{ const APP_ID="837865086d8d"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
