@@ -147,6 +147,7 @@
   html.blanco.navidad .cal,html.blanco.navidad .kb,html.blanco.navidad .mom .c,html.blanco.navidad .logo{background:#fff;border:1.5px solid #2a7d52;color:#1f6b46}
   html.blanco.navidad .cal *,html.blanco.navidad .kb *{color:#1f6b46}
   html.blanco.navidad .logo svg{stroke:#1f6b46}
+  html.blanco.navidad #sSong,html.blanco.navidad #sSet{--pri:#1f6b46;--h1:#2a7d52;--h2:#1f6b46;--h3:#185c38;--glow:31,107,70}
   html.blanco.navidad .nav .on{color:#b3261e}
   #secBody .rito:first-child{margin-top:4px}
   #secBody .moms{grid-template-columns:1fr;gap:10px}
@@ -1903,7 +1904,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="2c6ee27c072e"; let busy=false, last=0, appPending=false;
+{ const APP_ID="e01d2fe837e7"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
