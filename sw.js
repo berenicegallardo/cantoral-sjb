@@ -1,4 +1,4 @@
-const V="cantoral-be5c58af8d", FONTS="cantoral-fuentes";
+const V="cantoral-26f57cfd7e", FONTS="cantoral-fuentes";
 const SHELL=["./", "Carlito-Bold.ttf", "Carlito-Italic.ttf", "Carlito-Regular.ttf", "apple-touch-icon.png", "data.enc", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "index.html", "jspdf.umd.min.js", "manifest.webmanifest"];
 const base=new URL("./",self.location).href;
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));});
