@@ -395,7 +395,7 @@ html.locked .app,html.locked .nav{visibility:hidden}
       <button class="mtoday" id="mToday">Ir al mes actual</button>
     </div>
     <div class="mhead" style="margin-top:18px">Lista de eventos</div>
-    <div class="seg" id="calSeg"><button data-c="up" class="on">Próximos</button><button data-c="past">Anteriores</button></div>
+    <div class="seg" id="calSeg" hidden><button data-c="up" class="on">Próximos</button><button data-c="past">Anteriores</button></div>
     <div id="calList"></div>
   </section>
 
@@ -1580,7 +1580,7 @@ function evCard(e){
 function renderCal(){
   const t=TODAY(), sorted=[...EVENTS].sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
   const up=sorted.filter(e=>e.fecha>=t), past=sorted.filter(e=>e.fecha<t).reverse();
-  const list=calMode==="up"?up:past;
+  const list=up; /* solo próximos: lo que ya pasó no se lista */
   let h="", last="";
   for(const e of list){ const d=pd(e.fecha), k=MESL[d.getMonth()]+" "+d.getFullYear(); if(k!==last){ h+=`<div class="mhead">${esc(k)}</div>`; last=k; } h+=evCard(e); }
   $("calList").innerHTML=h||`<div class="card empty">${calMode==="up"?"No hay eventos próximos en el calendario.":"Todavía no hay eventos anteriores."}</div>`;
@@ -1733,7 +1733,7 @@ UNLOCK.then(d=>({json:()=>d.cantos})).then(r=>r.json()).then(d=>{
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="ab4aa54ca889"; let busy=false, last=0, appPending=false;
+{ const APP_ID="585cf7825af7"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
