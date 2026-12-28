@@ -27,6 +27,13 @@
     --sh:0 1px 2px rgba(36,20,48,.04),0 6px 18px rgba(36,20,48,.06);
     --h1:#74509a; --h2:#4e2c69; --h3:#3e2155; --glow:78,44,105; --shade:36,20,48;
   }
+  /* Navidad: blanco cálido con detalles dorados */
+  html.blanco{
+    --page:#f1ece2; --bg:#fbf9f4; --ink:#2a2318; --muted:#9a8f7c; --line:#f0eadf;
+    --pri:#8a6414; --pri2:#b8892c; --mint:#f6ecd6; --mint2:#ecdcb6; --soft:#f8f3e9;
+    --sh:0 1px 2px rgba(60,44,12,.04),0 6px 18px rgba(60,44,12,.07);
+    --h1:#b8892c; --h2:#8a6414; --h3:#6e4f0f; --glow:138,100,20; --shade:60,44,12;
+  }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   [hidden]{display:none!important}
   html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,sans-serif;font-size:15px;line-height:1.45}
@@ -767,7 +774,7 @@ const LIT=(()=>{
   let season, color="verde", label;
   if(today>=A1&&today<D(y,12,25)){ season="Adviento"; color="morado"; const w=Math.floor(days(A1,today)/7)+1;
     label=sun?`${ROM(w)} Domingo de Adviento`:`Semana ${ROM(w)} de Adviento`; }
-  else if(today>=D(y,12,25)||today<=bap){ season="Navidad";
+  else if(today>=D(y,12,25)||today<=bap){ season="Navidad"; color="blanco";
     const ep=bap.getDay()===1?add(bap,-1):add(bap,-7);
     label=today.getMonth()===11&&today.getDate()===25?"Natividad del Señor":days(today,bap)===0?"Bautismo del Señor":days(today,ep)===0?"Epifanía del Señor":"Tiempo de Navidad"; }
   else if(today>=ash&&today<palm){ season="Cuaresma"; color="morado";
@@ -786,7 +793,8 @@ const LIT=(()=>{
   return {season,color,label};
 })();
 document.documentElement.classList.toggle("morado",LIT.color==="morado");
-{ const m=document.querySelector('meta[name="theme-color"]'); if(m&&LIT.color==="morado"&&m.content!=="#f6f8f7") m.content="#4e2c69"; }
+document.documentElement.classList.toggle("blanco",LIT.color==="blanco");
+{ const m=document.querySelector('meta[name="theme-color"]'); if(m&&m.content!=="#f6f8f7"){ if(LIT.color==="morado") m.content="#4e2c69"; else if(LIT.color==="blanco") m.content="#8a6414"; } }
 const PAL=["#1f5c4f","#3f9b80","#8cc9b4","#c9e5da","#5a7f76"];
 const TINT=[["#e1f0ea","#1f5c4f"],["#e7eef9","#2f5496"],["#fbeee3","#a8521b"],["#f3e8f7","#6b3d85"],["#fdf3d8","#8a6a12"],["#e9eef0","#3e5560"]];
 const ICON={
@@ -1842,7 +1850,7 @@ document.addEventListener("touchmove",e=>{ if(e.touches&&e.touches.length>1) e.p
   addEventListener("appinstalled",()=>{ if(b) b.hidden=true; });
   if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
-{ const APP_ID="9852359e9444"; let busy=false, last=0, appPending=false;
+{ const APP_ID="b7d4601e00ec"; let busy=false, last=0, appPending=false;
   const atHome=()=>!document.querySelector(".screen.open,.sheet-bg.open");
   async function check(){
     if(busy||document.hidden||!window.DATA_ID||Date.now()-last<15000) return; busy=true; last=Date.now();
